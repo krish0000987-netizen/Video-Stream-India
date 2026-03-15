@@ -101,6 +101,9 @@ export default function UploadScreen() {
         setDescription('');
         setSelectedCategory('');
         setTags('');
+        setTimeout(() => {
+          router.replace('/(main)');
+        }, 500);
       }
       setUploadProgress(Math.min(progress, 100));
     }, 300);

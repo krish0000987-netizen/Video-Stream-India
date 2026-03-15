@@ -34,9 +34,11 @@ export default function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const selectedCategory = useVideoStore((s) => s.selectedCategory);
   const setCategory = useVideoStore((s) => s.setCategory);
-  const getFilteredVideos = useVideoStore((s) => s.getFilteredVideos);
+  const videos = useVideoStore((s) => s.videos);
 
-  const filteredVideos = getFilteredVideos();
+  const filteredVideos = selectedCategory === 'All'
+    ? videos
+    : videos.filter(v => v.category === selectedCategory);
   const featured = filteredVideos[0];
   const trending = filteredVideos.slice(1);
 
