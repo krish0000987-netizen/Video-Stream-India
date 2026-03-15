@@ -107,12 +107,18 @@ React Native + Expo mobile app — YouTube-style Indian video streaming platform
 **Screens (20+):**
 - Auth: Login, Register
 - Main tabs: Home (featured+trending+quick actions), Shorts (vertical scroll), Upload (3-step flow with store save), Library (history/saved/downloads), Profile
-- Stack: Video Player (with comments/likes/subscribe), Search, Notifications, Edit Profile, Channel page
-- New: Trending (ranked by views), Subscriptions (channel chips + feed), Settings (toggles for playback/notifications/privacy), Watch Later (with playlists + liked videos), Your Videos (studio dashboard with analytics), Live Streams (5 sample streams with live badges), Report/Feedback (8 report reasons), History (search + clear)
+- Stack: Video Player (real expo-av Video playback with progress tracking), Search, Notifications, Edit Profile
+- Channel page (`channel/[id]`): Works for both sample channels and user's own channel (`currentUser` ID). Shows banner, avatar, videos/shorts/about tabs. Own channel shows "Manage Channel" + "Upload" buttons instead of Subscribe.
+- Your Videos/Studio (`your-videos`): Creator dashboard with stats, video/shorts/analytics tabs, delete functionality
+- Additional: Trending, Subscriptions, Settings, Watch Later, Live Streams, Report/Feedback, History
 
-**Upload Flow**: Videos saved via `addVideo()` in Zustand store, appear immediately on home feed with random picsum thumbnail. Supports Video/Short toggle, public/private visibility, demo skip option.
+**Video Player**: Uses `expo-av` `<Video>` component with `ResizeMode.CONTAIN`, `shouldPlay`, real progress tracking via `onPlaybackStatusUpdate`, play/pause overlay, error fallback UI. Searches `[...videos, ...shorts, ...userVideos]` with dedup Map to find video by ID.
 
-**Store Features**: `addVideo`, `deleteUserVideo`, `toggleWatchLater`, `clearHistory`, `createPlaylist`, `addToPlaylist`, `removeFromPlaylist`, `getTrendingVideos`, `getSubscriptionVideos`, `getLiveVideos`, `userVideos`, `watchLaterVideos`, `playlists`
+**Upload Flow**: Videos saved via `addVideo()` in Zustand store, appear immediately on home feed with random picsum thumbnail. Auto-navigates to home tab after publishing. Supports Video/Short toggle, public/private visibility, demo skip option.
+
+**Channel System**: Users can view their own channel via Profile > "Your Channel" (routes to `/channel/currentUser`). Shows all uploaded videos, manage/upload buttons, about section. Profile also has "Your Studio" link to the analytics dashboard.
+
+**Store Features**: `addVideo`, `deleteUserVideo`, `toggleWatchLater`, `clearHistory`, `createPlaylist`, `addToPlaylist`, `removeFromPlaylist`, `getTrendingVideos`, `getSubscriptionVideos`, `getLiveVideos`, `getVideoById` (searches videos+shorts+userVideos), `getVideosByChannel` (includes userVideos), `userVideos`, `watchLaterVideos`, `playlists`
 
 **Key packages:** zustand, expo-av, dayjs, react-native-toast-message, @expo-google-fonts/baloo-2, expo-haptics, expo-image-picker, expo-image
 

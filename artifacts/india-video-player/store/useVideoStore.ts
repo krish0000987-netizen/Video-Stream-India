@@ -267,8 +267,8 @@ export const useVideoStore = create<VideoState>((set, get) => ({
   },
 
   getVideoById: (id: string) => {
-    const { videos, shorts } = get();
-    return [...videos, ...shorts].find(v => v.id === id);
+    const { videos, shorts, userVideos } = get();
+    return [...videos, ...shorts, ...userVideos].find(v => v.id === id);
   },
 
   getCommentsByVideoId: (videoId: string) => {
@@ -277,8 +277,10 @@ export const useVideoStore = create<VideoState>((set, get) => ({
   },
 
   getVideosByChannel: (channelId: string) => {
-    const { videos } = get();
-    return videos.filter(v => v.uploadedBy === channelId);
+    const { videos, userVideos } = get();
+    const all = [...videos, ...userVideos];
+    const unique = all.filter((v, i, arr) => arr.findIndex(x => x.id === v.id) === i);
+    return unique.filter(v => v.uploadedBy === channelId);
   },
 
   searchVideos: (query: string) => {

@@ -16,6 +16,7 @@ import { fonts } from '@/constants/typography';
 import { Avatar } from '@/components/ui/Avatar';
 import { TricolorBar } from '@/components/layout/TricolorBar';
 import { VideoCard } from '@/components/video/VideoCard';
+import { useAuthStore } from '@/store/useAuthStore';
 import { useVideoStore } from '@/store/useVideoStore';
 import { formatSubscribers } from '@/utils/formatViews';
 
@@ -25,24 +26,40 @@ export default function ChannelScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const [activeTab, setActiveTab] = useState<Tab>('videos');
-  const getVideosByChannel = useVideoStore((s) => s.getVideosByChannel);
+  const user = useAuthStore((s) => s.user);
   const toggleSubscribe = useVideoStore((s) => s.toggleSubscribe);
   const subscribedChannels = useVideoStore((s) => s.subscribedChannels);
   const videos = useVideoStore((s) => s.videos);
   const shorts = useVideoStore((s) => s.shorts);
+  const userVideos = useVideoStore((s) => s.userVideos);
   const webTopPad = Platform.OS === 'web' ? 67 : 0;
 
-  const channelVideos = getVideosByChannel(id || '');
-  const channelShorts = shorts.filter(s => s.uploadedBy === id);
-  const channelInfo = [...videos, ...shorts].find(v => v.uploadedBy === id);
+  const isOwnChannel = id === 'currentUser';
+
+  const channelVideos = isOwnChannel
+    ? [...userVideos, ...videos.filter(v => v.uploadedBy === 'currentUser')].filter((v, i, arr) => arr.findIndex(x => x.id === v.id) === i).filter(v => !v.isShort)
+    : videos.filter(v => v.uploadedBy === id);
+
+  const channelShorts = isOwnChannel
+    ? [...userVideos, ...shorts.filter(v => v.uploadedBy === 'currentUser')].filter((v, i, arr) => arr.findIndex(x => x.id === v.id) === i).filter(v => v.isShort)
+    : shorts.filter(s => s.uploadedBy === id);
+
+  const channelInfo = isOwnChannel
+    ? null
+    : [...videos, ...shorts].find(v => v.uploadedBy === id);
+
+  const channelName = isOwnChannel ? (user?.name || 'Your Channel') : (channelInfo?.uploaderName || 'Channel');
+  const channelAvatar = isOwnChannel ? (user?.avatar || 'U') : (channelInfo?.uploaderAvatar || 'CH');
+  const channelSubs = isOwnChannel ? (user?.subscribers || 0) : (channelInfo?.subscribers || 0);
   const isSubscribed = subscribedChannels.includes(id || '');
 
   const currentList = activeTab === 'videos' ? channelVideos : activeTab === 'shorts' ? channelShorts : [];
+  const totalVideos = channelVideos.length + channelShorts.length;
 
-  const tabs: { key: Tab; label: string }[] = [
-    { key: 'videos', label: 'Videos' },
-    { key: 'shorts', label: 'Shorts' },
-    { key: 'about', label: 'About' },
+  const tabs: { key: Tab; label: string; count: number }[] = [
+    { key: 'videos', label: 'Videos', count: channelVideos.length },
+    { key: 'shorts', label: 'Shorts', count: channelShorts.length },
+    { key: 'about', label: 'About', count: 0 },
   ];
 
   return (
@@ -54,8 +71,13 @@ export default function ChannelScreen() {
           <Ionicons name="arrow-back" size={22} color={colors.textPrimary} />
         </Pressable>
         <Text style={styles.headerTitle} numberOfLines={1}>
-          {channelInfo?.uploaderName || 'Channel'}
+          {channelName}
         </Text>
+        {isOwnChannel && (
+          <Pressable style={styles.editChannelBtn} onPress={() => router.push('/edit-profile')}>
+            <Ionicons name="pencil-outline" size={16} color={colors.saffron} />
+          </Pressable>
+        )}
       </View>
 
       <FlatList
@@ -64,35 +86,58 @@ export default function ChannelScreen() {
         renderItem={({ item }) => <VideoCard video={item} />}
         ListHeaderComponent={
           <>
-            <View style={styles.bannerBg} />
+            <View style={styles.bannerBg}>
+              <View style={styles.bannerGradient}>
+                <Ionicons name="play" size={24} color="rgba(255,153,51,0.3)" />
+              </View>
+            </View>
 
             <View style={styles.channelSection}>
               <Avatar
-                initials={channelInfo?.uploaderAvatar || 'CH'}
-                size={64}
+                initials={channelAvatar}
+                size={72}
                 gradient="saffron"
               />
-              <Text style={styles.channelName}>{channelInfo?.uploaderName || 'Channel'}</Text>
+              <Text style={styles.channelName}>{channelName}</Text>
               <Text style={styles.channelSubs}>
-                {formatSubscribers(channelInfo?.subscribers || 0)} subscribers {'\u00B7'} {channelVideos.length} videos
+                {formatSubscribers(channelSubs)} subscribers {'\u00B7'} {totalVideos} videos
               </Text>
 
-              <Pressable
-                style={[styles.subBtn, isSubscribed && styles.subBtnActive]}
-                onPress={() => {
-                  toggleSubscribe(id || '');
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                }}
-              >
-                <Ionicons
-                  name={isSubscribed ? 'notifications' : 'notifications-outline'}
-                  size={16}
-                  color={colors.white}
-                />
-                <Text style={styles.subBtnText}>
-                  {isSubscribed ? 'Subscribed' : 'Subscribe'}
-                </Text>
-              </Pressable>
+              {isOwnChannel ? (
+                <View style={styles.ownChannelActions}>
+                  <Pressable
+                    style={styles.manageBtn}
+                    onPress={() => router.push('/your-videos')}
+                  >
+                    <Ionicons name="settings-outline" size={16} color={colors.saffron} />
+                    <Text style={styles.manageBtnText}>Manage Channel</Text>
+                  </Pressable>
+                  <Pressable
+                    style={styles.uploadChannelBtn}
+                    onPress={() => router.push('/(main)/upload')}
+                  >
+                    <Ionicons name="add" size={16} color={colors.white} />
+                    <Text style={styles.uploadChannelBtnText}>Upload</Text>
+                  </Pressable>
+                </View>
+              ) : (
+                <Pressable
+                  style={[styles.subBtn, isSubscribed && styles.subBtnActive]}
+                  onPress={() => {
+                    toggleSubscribe(id || '');
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                  }}
+                >
+                  <Ionicons
+                    name={isSubscribed ? 'notifications' : 'notifications-outline'}
+                    size={16}
+                    color={colors.white}
+                  />
+                  <Text style={styles.subBtnText}>
+                    {isSubscribed ? 'Subscribed' : 'Subscribe'}
+                  </Text>
+                </Pressable>
+              )}
             </View>
 
             <View style={styles.tabRow}>
@@ -103,7 +148,7 @@ export default function ChannelScreen() {
                   onPress={() => setActiveTab(tab.key)}
                 >
                   <Text style={[styles.tabText, activeTab === tab.key && styles.tabTextActive]}>
-                    {tab.label}
+                    {tab.label}{tab.count > 0 ? ` (${tab.count})` : ''}
                   </Text>
                 </Pressable>
               ))}
@@ -112,14 +157,24 @@ export default function ChannelScreen() {
             {activeTab === 'about' && (
               <View style={styles.aboutSection}>
                 <Text style={styles.aboutTitle}>About</Text>
-                <Text style={styles.aboutText}>
-                  Welcome to {channelInfo?.uploaderName || 'this channel'}! We bring you the best content from India.
-                  Subscribe for daily updates and entertainment.
-                </Text>
+                {isOwnChannel && user?.bio ? (
+                  <Text style={styles.aboutText}>{user.bio}</Text>
+                ) : (
+                  <Text style={styles.aboutText}>
+                    Welcome to {channelName}! We bring you the best content from India.
+                    Subscribe for daily updates and entertainment.
+                  </Text>
+                )}
                 <View style={styles.aboutStats}>
                   <View style={styles.aboutStatItem}>
                     <Ionicons name="eye-outline" size={16} color={colors.saffron} />
-                    <Text style={styles.aboutStatText}>Total views: {channelVideos.reduce((sum, v) => sum + v.views, 0).toLocaleString()}</Text>
+                    <Text style={styles.aboutStatText}>
+                      Total views: {(channelVideos.reduce((sum, v) => sum + v.views, 0) + channelShorts.reduce((sum, v) => sum + v.views, 0)).toLocaleString()}
+                    </Text>
+                  </View>
+                  <View style={styles.aboutStatItem}>
+                    <Ionicons name="videocam-outline" size={16} color={colors.saffron} />
+                    <Text style={styles.aboutStatText}>Total videos: {totalVideos}</Text>
                   </View>
                   <View style={styles.aboutStatItem}>
                     <Ionicons name="calendar-outline" size={16} color={colors.saffron} />
@@ -141,6 +196,12 @@ export default function ChannelScreen() {
             <View style={styles.emptyState}>
               <Ionicons name="videocam-off-outline" size={40} color={colors.textMuted} />
               <Text style={styles.emptyText}>No {activeTab} yet</Text>
+              {isOwnChannel && (
+                <Pressable style={styles.emptyUploadBtn} onPress={() => router.push('/(main)/upload')}>
+                  <Ionicons name="add-circle" size={18} color={colors.white} />
+                  <Text style={styles.emptyUploadText}>Upload Your First Video</Text>
+                </Pressable>
+              )}
             </View>
           ) : null
         }
@@ -175,18 +236,29 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     marginLeft: 4,
   },
+  editChannelBtn: {
+    width: 36,
+    height: 36,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   bannerBg: {
-    height: 80,
+    height: 90,
     backgroundColor: colors.navy,
+  },
+  bannerGradient: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   channelSection: {
     alignItems: 'center',
-    marginTop: -32,
+    marginTop: -36,
     paddingBottom: 16,
   },
   channelName: {
     fontFamily: fonts.bold,
-    fontSize: 18,
+    fontSize: 20,
     color: colors.textPrimary,
     marginTop: 10,
   },
@@ -195,6 +267,40 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.textMuted,
     marginTop: 4,
+  },
+  ownChannelActions: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 14,
+  },
+  manageBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.saffron,
+  },
+  manageBtnText: {
+    fontFamily: fonts.bold,
+    fontSize: 12,
+    color: colors.saffron,
+  },
+  uploadChannelBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    borderRadius: 20,
+    backgroundColor: colors.saffron,
+  },
+  uploadChannelBtnText: {
+    fontFamily: fonts.bold,
+    fontSize: 12,
+    color: colors.white,
   },
   subBtn: {
     flexDirection: 'row',
@@ -246,12 +352,27 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingTop: 60,
-    gap: 8,
+    gap: 10,
   },
   emptyText: {
     fontFamily: fonts.medium,
     fontSize: 14,
     color: colors.textMuted,
+  },
+  emptyUploadBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: colors.saffron,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: 20,
+    marginTop: 8,
+  },
+  emptyUploadText: {
+    fontFamily: fonts.bold,
+    fontSize: 13,
+    color: colors.white,
   },
   aboutSection: {
     padding: 16,

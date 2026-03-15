@@ -41,7 +41,8 @@ export default function ProfileScreen() {
   ];
 
   const menuItems = [
-    { label: 'Your Channel', icon: 'videocam-outline', action: () => router.push('/your-videos'), badge: userVideos.length > 0 ? `${userVideos.length}` : undefined },
+    { label: 'Your Channel', icon: 'videocam-outline', action: () => router.push({ pathname: '/channel/[id]', params: { id: 'currentUser' } }), badge: userVideos.length > 0 ? `${userVideos.length}` : undefined },
+    { label: 'Your Studio', icon: 'analytics-outline', action: () => router.push('/your-videos') },
     { label: 'Watch History', icon: 'time-outline', action: () => router.push('/history') },
     { label: 'Subscriptions', icon: 'people-outline', action: () => router.push('/subscriptions') },
     { label: 'Watch Later', icon: 'bookmark-outline', action: () => router.push('/watch-later') },

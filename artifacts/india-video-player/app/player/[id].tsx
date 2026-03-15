@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { Video, ResizeMode } from 'expo-av';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -28,12 +29,16 @@ import { formatViews, formatSubscribers } from '@/utils/formatViews';
 export default function PlayerScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
+  const videoRef = useRef<Video>(null);
   const user = useAuthStore((s) => s.user);
-  const getVideoById = useVideoStore((s) => s.getVideoById);
-  const getCommentsByVideoId = useVideoStore((s) => s.getCommentsByVideoId);
+  const videos = useVideoStore((s) => s.videos);
+  const shorts = useVideoStore((s) => s.shorts);
+  const userVideos = useVideoStore((s) => s.userVideos);
+  const comments = useVideoStore((s) => s.comments);
   const toggleLike = useVideoStore((s) => s.toggleLike);
   const toggleDislike = useVideoStore((s) => s.toggleDislike);
   const toggleSave = useVideoStore((s) => s.toggleSave);
+  const toggleWatchLater = useVideoStore((s) => s.toggleWatchLater);
   const toggleSubscribe = useVideoStore((s) => s.toggleSubscribe);
   const addComment = useVideoStore((s) => s.addComment);
   const incrementViews = useVideoStore((s) => s.incrementViews);
@@ -41,19 +46,26 @@ export default function PlayerScreen() {
   const likedVideos = useVideoStore((s) => s.likedVideos);
   const dislikedVideos = useVideoStore((s) => s.dislikedVideos);
   const savedVideos = useVideoStore((s) => s.savedVideos);
+  const watchLaterVideos = useVideoStore((s) => s.watchLaterVideos);
   const subscribedChannels = useVideoStore((s) => s.subscribedChannels);
-  const videos = useVideoStore((s) => s.videos);
 
-  const video = getVideoById(id || '');
-  const comments = getCommentsByVideoId(id || '');
+  const allVideos = [...videos, ...shorts, ...userVideos];
+  const uniqueMap = new Map<string, typeof allVideos[0]>();
+  allVideos.forEach(v => { if (!uniqueMap.has(v.id)) uniqueMap.set(v.id, v); });
+  const video = uniqueMap.get(id || '');
+  const videoComments = comments.filter(c => c.videoId === id);
+
   const isLiked = likedVideos.includes(id || '');
   const isDisliked = dislikedVideos.includes(id || '');
   const isSaved = savedVideos.includes(id || '');
+  const isWatchLater = watchLaterVideos.includes(id || '');
   const isSubscribed = subscribedChannels.includes(video?.uploadedBy || '');
 
   const [commentText, setCommentText] = useState('');
   const [isPlaying, setIsPlaying] = useState(true);
-  const [progress, setProgress] = useState(0.38);
+  const [positionMs, setPositionMs] = useState(0);
+  const [durationMs, setDurationMs] = useState(0);
+  const [videoError, setVideoError] = useState(false);
   const webTopPad = Platform.OS === 'web' ? 67 : 0;
 
   useEffect(() => {
@@ -67,11 +79,31 @@ export default function PlayerScreen() {
 
   if (!video) {
     return (
-      <View style={[styles.container, { paddingTop: insets.top }]}>
-        <Text style={styles.errorText}>Video not found</Text>
+      <View style={[styles.container, { paddingTop: insets.top + webTopPad }]}>
+        <Pressable onPress={() => router.back()} style={styles.errorBack}>
+          <Ionicons name="arrow-back" size={22} color={colors.textPrimary} />
+        </Pressable>
+        <View style={styles.errorWrap}>
+          <Ionicons name="videocam-off-outline" size={56} color={colors.textMuted} />
+          <Text style={styles.errorText}>Video not found</Text>
+          <Pressable style={styles.errorBtn} onPress={() => router.back()}>
+            <Text style={styles.errorBtnText}>Go Back</Text>
+          </Pressable>
+        </View>
       </View>
     );
   }
+
+  const handlePlayPause = async () => {
+    if (videoRef.current) {
+      if (isPlaying) {
+        await videoRef.current.pauseAsync();
+      } else {
+        await videoRef.current.playAsync();
+      }
+    }
+    setIsPlaying(!isPlaying);
+  };
 
   const handleAddComment = () => {
     if (!commentText.trim()) return;
@@ -79,6 +111,8 @@ export default function PlayerScreen() {
     setCommentText('');
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   };
+
+  const progress = durationMs > 0 ? positionMs / durationMs : 0;
 
   const actions = [
     {
@@ -100,16 +134,16 @@ export default function PlayerScreen() {
       action: () => Toast.show({ type: 'info', text1: 'Share link copied!' }),
     },
     {
-      icon: isSaved ? 'bookmark' : 'bookmark-outline',
-      label: isSaved ? 'Saved' : 'Save',
-      color: isSaved ? colors.saffron : colors.textSecondary,
-      action: () => { toggleSave(id || ''); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); },
+      icon: isWatchLater ? 'time' : 'time-outline',
+      label: isWatchLater ? 'Saved' : 'Later',
+      color: isWatchLater ? colors.saffron : colors.textSecondary,
+      action: () => { toggleWatchLater(id || ''); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); },
     },
     {
       icon: 'flag-outline',
       label: 'Report',
       color: colors.textSecondary,
-      action: () => Toast.show({ type: 'info', text1: 'Report submitted' }),
+      action: () => router.push('/report'),
     },
   ];
 
@@ -121,49 +155,61 @@ export default function PlayerScreen() {
       >
         <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           <View style={styles.playerArea}>
-            <View style={styles.playerBg}>
-              <View style={styles.playerControls}>
-                <Pressable onPress={() => router.back()} style={styles.backButton}>
-                  <Ionicons name="chevron-down" size={24} color={colors.white} />
-                </Pressable>
-                <View style={styles.controlsCenter}>
-                  <Pressable style={styles.ctrlBtn}>
-                    <Ionicons name="play-skip-back" size={22} color="rgba(255,255,255,0.85)" />
-                  </Pressable>
-                  <Pressable
-                    style={styles.mainPlayBtn}
-                    onPress={() => setIsPlaying(!isPlaying)}
-                  >
-                    <Ionicons
-                      name={isPlaying ? 'pause' : 'play'}
-                      size={22}
-                      color={colors.white}
-                      style={{ marginLeft: isPlaying ? 0 : 3 }}
-                    />
-                  </Pressable>
-                  <Pressable style={styles.ctrlBtn}>
-                    <Ionicons name="play-skip-forward" size={22} color="rgba(255,255,255,0.85)" />
-                  </Pressable>
-                </View>
-                <View />
+            {!videoError ? (
+              <Video
+                ref={videoRef}
+                source={{ uri: video.videoUrl }}
+                style={styles.videoPlayer}
+                resizeMode={ResizeMode.CONTAIN}
+                shouldPlay={isPlaying}
+                isLooping
+                useNativeControls={false}
+                onPlaybackStatusUpdate={(status) => {
+                  if (status.isLoaded) {
+                    setPositionMs(status.positionMillis || 0);
+                    setDurationMs(status.durationMillis || video.duration * 1000);
+                    setIsPlaying(status.isPlaying);
+                  }
+                }}
+                onError={() => setVideoError(true)}
+              />
+            ) : (
+              <View style={styles.videoFallback}>
+                <Ionicons name="alert-circle-outline" size={40} color={colors.textMuted} />
+                <Text style={styles.videoFallbackText}>Video unavailable</Text>
               </View>
+            )}
+
+            <View style={styles.playerOverlay} pointerEvents="box-none">
+              <Pressable onPress={() => router.back()} style={styles.backButton}>
+                <Ionicons name="chevron-down" size={24} color={colors.white} />
+              </Pressable>
+
+              <Pressable style={styles.centerPlayArea} onPress={handlePlayPause}>
+                {!isPlaying && (
+                  <View style={styles.mainPlayBtn}>
+                    <Ionicons name="play" size={26} color={colors.white} style={{ marginLeft: 3 }} />
+                  </View>
+                )}
+              </Pressable>
+
               {video.isLive && (
                 <View style={styles.liveBadgeWrap}>
                   <Badge text="LIVE" variant="live" />
                 </View>
               )}
             </View>
+          </View>
 
-            <View style={styles.progressArea}>
-              <View style={styles.progressBar}>
-                <View style={[styles.progressFill, { width: `${progress * 100}%` }]}>
-                  <View style={styles.progressDot} />
-                </View>
+          <View style={styles.progressArea}>
+            <View style={styles.progressBar}>
+              <View style={[styles.progressFill, { width: `${progress * 100}%` }]}>
+                <View style={styles.progressDot} />
               </View>
-              <View style={styles.progressTimes}>
-                <Text style={styles.timeText}>{formatDuration(video.duration * progress)}</Text>
-                <Text style={styles.timeText}>{formatDuration(video.duration)}</Text>
-              </View>
+            </View>
+            <View style={styles.progressTimes}>
+              <Text style={styles.timeText}>{formatDuration(positionMs / 1000)}</Text>
+              <Text style={styles.timeText}>{formatDuration(durationMs / 1000 || video.duration)}</Text>
             </View>
           </View>
 
@@ -183,17 +229,19 @@ export default function PlayerScreen() {
               <Text style={styles.channelName}>{video.uploaderName}</Text>
               <Text style={styles.channelSubs}>{formatSubscribers(video.subscribers)} subscribers</Text>
             </View>
-            <Pressable
-              style={[styles.subBtn, isSubscribed && styles.subBtnActive]}
-              onPress={() => {
-                toggleSubscribe(video.uploadedBy);
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-              }}
-            >
-              <Text style={[styles.subBtnText, isSubscribed && styles.subBtnTextActive]}>
-                {isSubscribed ? 'Subscribed' : 'Subscribe'}
-              </Text>
-            </Pressable>
+            {video.uploadedBy !== 'currentUser' && (
+              <Pressable
+                style={[styles.subBtn, isSubscribed && styles.subBtnActive]}
+                onPress={() => {
+                  toggleSubscribe(video.uploadedBy);
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                }}
+              >
+                <Text style={[styles.subBtnText, isSubscribed && styles.subBtnTextActive]}>
+                  {isSubscribed ? 'Subscribed' : 'Subscribe'}
+                </Text>
+              </Pressable>
+            )}
           </Pressable>
 
           <View style={styles.actionsRow}>
@@ -205,8 +253,21 @@ export default function PlayerScreen() {
             ))}
           </View>
 
+          {video.description ? (
+            <View style={styles.descriptionArea}>
+              <Text style={styles.descriptionText}>{video.description}</Text>
+              {video.tags && video.tags.length > 0 && (
+                <View style={styles.tagsRow}>
+                  {video.tags.map((tag) => (
+                    <Text key={tag} style={styles.tag}>#{tag}</Text>
+                  ))}
+                </View>
+              )}
+            </View>
+          ) : null}
+
           <View style={styles.commentsSection}>
-            <Text style={styles.commentsHeader}>Comments ({comments.length})</Text>
+            <Text style={styles.commentsHeader}>Comments ({videoComments.length})</Text>
 
             <View style={styles.commentInput}>
               <Avatar initials={user?.avatar || 'U'} size={28} />
@@ -226,7 +287,7 @@ export default function PlayerScreen() {
               </Pressable>
             </View>
 
-            {comments.map((comment) => (
+            {videoComments.map((comment) => (
               <View key={comment.id} style={styles.commentItem}>
                 <Avatar
                   initials={comment.userAvatar}
@@ -264,51 +325,81 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bgPrimary,
   },
   flex: { flex: 1 },
+  errorBack: {
+    padding: 16,
+  },
+  errorWrap: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 12,
+    paddingBottom: 100,
+  },
   errorText: {
     fontFamily: fonts.medium,
     fontSize: 16,
     color: colors.textMuted,
     textAlign: 'center',
-    marginTop: 100,
+  },
+  errorBtn: {
+    backgroundColor: colors.saffron,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 20,
+    marginTop: 8,
+  },
+  errorBtnText: {
+    fontFamily: fonts.bold,
+    fontSize: 14,
+    color: colors.white,
   },
   playerArea: {
-    backgroundColor: colors.bgSecondary,
-  },
-  playerBg: {
-    width: '100%',
-    height: 210,
-    backgroundColor: '#0a1528',
+    backgroundColor: '#000',
     position: 'relative',
-    justifyContent: 'center',
   },
-  playerControls: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  videoPlayer: {
+    width: '100%',
+    height: 220,
+    backgroundColor: '#000',
+  },
+  videoFallback: {
+    width: '100%',
+    height: 220,
+    backgroundColor: '#0a1528',
+    justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: 16,
+    gap: 8,
+  },
+  videoFallbackText: {
+    fontFamily: fonts.medium,
+    fontSize: 13,
+    color: colors.textMuted,
+  },
+  playerOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    justifyContent: 'space-between',
   },
   backButton: {
-    width: 36,
-    height: 36,
+    width: 40,
+    height: 40,
     justifyContent: 'center',
     alignItems: 'center',
+    margin: 8,
   },
-  controlsCenter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 28,
-  },
-  ctrlBtn: {
-    width: 36,
-    height: 36,
+  centerPlayArea: {
+    flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
   },
   mainPlayBtn: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: colors.saffron,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: 'rgba(255,153,51,0.9)',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -321,6 +412,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingTop: 10,
     paddingBottom: 8,
+    backgroundColor: colors.bgSecondary,
   },
   progressBar: {
     height: 3,
@@ -425,6 +517,28 @@ const styles = StyleSheet.create({
     fontFamily: fonts.regular,
     fontSize: 10,
     color: colors.textMuted,
+  },
+  descriptionArea: {
+    padding: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  descriptionText: {
+    fontFamily: fonts.regular,
+    fontSize: 13,
+    color: colors.textSecondary,
+    lineHeight: 20,
+  },
+  tagsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 10,
+  },
+  tag: {
+    fontFamily: fonts.semiBold,
+    fontSize: 12,
+    color: colors.saffron,
   },
   commentsSection: {
     padding: 14,
