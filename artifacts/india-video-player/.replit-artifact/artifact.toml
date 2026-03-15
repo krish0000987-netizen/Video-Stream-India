@@ -1,0 +1,27 @@
+kind = "mobile"
+previewPath = "/"
+title = "India Video Player"
+version = "1.0.0"
+id = "artifacts/india-video-player"
+router = "expo-domain"
+
+[[integratedSkills]]
+name = "expo"
+version = "1.0.0"
+
+[[services]]
+ensurePreviewReachable = "/status"
+localPort = 22630
+name = "expo"
+paths = ["/"]
+
+[services.development]
+run = "pnpm --filter @workspace/india-video-player run dev"
+
+[services.env]
+PORT = "22630"
+BASE_PATH = "/"
+
+[services.production]
+build = ["pnpm", "--filter", "@workspace/india-video-player", "run", "build"]
+run = ["pnpm", "--filter", "@workspace/india-video-player", "run", "serve"]

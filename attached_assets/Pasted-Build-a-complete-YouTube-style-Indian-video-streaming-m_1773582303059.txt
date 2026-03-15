@@ -1,0 +1,98 @@
+Build a complete YouTube-style Indian video streaming mobile app called "India Video Player" using React Native + Expo with Firebase backend.
+
+## 📱 App Overview
+- **Name:** India Video Player  
+- **Type:** Video streaming platform (YouTube clone)
+- **Platform:** Android + iOS
+- **Theme:** Dark mode with Indian tricolor accents (Saffron #FF9933, Green #138808)
+
+## ⚙️ Tech Stack
+- React Native with Expo
+- Firebase (Auth, Firestore, Storage, Cloud Messaging)
+- Zustand for state management
+- Expo AV for video playback
+- React Navigation (Bottom Tabs + Stack)
+- react-native-paper for UI components
+
+## 🔥 Firebase Setup Required
+Create a Firebase project and configure:
+- Authentication: Email/Password + Google Sign-in
+- Firestore Database with these collections:
+  - users/{userId}: name, email, avatar, bio, subscribers, fcmToken, createdAt
+  - videos/{videoId}: title, description, category, tags, language, videoUrl, thumbnailUrl, uploadedBy, uploaderName, uploaderAvatar, views, likes, dislikes, comments, duration, isPublic, isShort, isLive, createdAt
+  - comments/{commentId}: videoId, userId, userName, userAvatar, text, likes, createdAt
+  - subscriptions/{subId}: subscriberId, channelId, createdAt
+  - savedVideos/{savedId}: userId, videoId, videoData, savedAt
+  - watchHistory/{userId}/videos/{videoId}: title, thumbnailUrl, uploadedBy, watchedAt, progress
+  - notifications/{notifId}: toUserId, fromUserId, fromUserName, type, videoId, message, isRead, createdAt
+- Storage: videos/, thumbnails/, avatars/ buckets
+
+## 🎨 Color Scheme
+- Primary Accent: Saffron #FF9933
+- Secondary Accent: Green #138808
+- Support: Navy #0A1B5C
+- Background: Dark #07090F
+- Text: #EEF2FF
+
+## 📁 Folder Structure
+src/
+├── config/firebase.js
+├── store/useAuthStore.js, useVideoStore.js, usePlayerStore.js
+├── services/authService.js, videoService.js, commentService.js, subscriptionService.js, storageService.js
+├── hooks/useDebounce.js, useInfiniteScroll.js, useVideoPlayer.js
+├── navigation/AppNavigator.js
+├── screens/HomeScreen.js, PlayerScreen.js, ShortsScreen.js, SearchScreen.js, LibraryScreen.js, UploadScreen.js, ProfileScreen.js, ChannelScreen.js, NotificationsScreen.js, EditProfileScreen.js, LoginScreen.js, RegisterScreen.js
+├── components/layout/Header.js, BottomNav.js, TricolorBar.js
+├── components/video/VideoCard.js, VideoPlayer.js
+├── components/ui/Button.js, Avatar.js, Badge.js, CategoryPills.js, LoadingSpinner.js
+├── theme/colors.js, typography.js, spacing.js
+└── utils/formatTime.js, formatViews.js
+
+## 📱 Screens Required
+1. **HomeScreen:** Header with logo/search/bell/avatar, tricolor bar, category pills, featured video, trending videos with infinite scroll
+2. **PlayerScreen:** Full video player with controls, channel info, like/dislike/share/save, real-time comments, up-next videos
+3. **ShortsScreen:** Vertical full-screen swipeable shorts with auto-play
+4. **SearchScreen:** Search input with voice, filters, trending, recent searches
+5. **LibraryScreen:** Tabs for Watch History, Saved, Downloads
+6. **UploadScreen:** 3-step wizard (select file, details, publish)
+7. **ProfileScreen:** User info, stats, my videos, settings
+8. **ChannelScreen:** Public channel page with videos/shorts/about
+9. **NotificationsScreen:** Real-time notifications
+10. **EditProfileScreen:** Edit name and avatar
+11. **LoginScreen:** Email/password + Google login
+12. **RegisterScreen:** Registration form
+
+## ✨ Features Required
+- Email and Google authentication
+- Video upload with real-time progress
+- Infinite scroll pagination
+- Category filtering
+- Debounced search (500ms)
+- Like/dislike functionality
+- Real-time comments
+- Subscribe/unsubscribe
+- Shorts vertical swipe
+- Save videos to library
+- Watch history tracking
+- Push notifications
+- Deep linking support
+
+## 🔐 Security Rules
+- users: read=all, write=own
+- videos: read=all, create=auth, update/delete=owner
+- comments: read=all, create=auth, delete=own
+- subscriptions/savedVideos/watchHistory: auth + own userId
+
+## 🎯 Coding Rules
+1. Use functional components with hooks only
+2. All async Firebase calls with try/catch
+3. Use theme colors from colors.js (no hardcoded hex)
+4. Every button needs loading + disabled states
+5. Show loading spinner on data fetch
+6. Show toast on errors
+7. Comments via real-time onSnapshot
+8. Views auto-increment when player opens
+9. Watch history saved on pause/unmount
+10. Upload shows real-time percentage
+
+Build this as a complete, production-ready Expo app with all screens, Firebase integration, and working features.

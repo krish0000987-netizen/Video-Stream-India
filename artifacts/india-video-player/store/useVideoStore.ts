@@ -1,0 +1,215 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { create } from 'zustand';
+import { sampleComments, sampleShorts, sampleVideos, type CommentData, type VideoData } from '@/constants/data';
+
+interface VideoState {
+  videos: VideoData[];
+  shorts: VideoData[];
+  savedVideos: string[];
+  watchHistory: string[];
+  likedVideos: string[];
+  dislikedVideos: string[];
+  subscribedChannels: string[];
+  comments: CommentData[];
+  selectedCategory: string;
+  searchQuery: string;
+  recentSearches: string[];
+
+  setCategory: (category: string) => void;
+  setSearchQuery: (query: string) => void;
+  addRecentSearch: (query: string) => void;
+  clearRecentSearches: () => void;
+  removeRecentSearch: (query: string) => void;
+  toggleSave: (videoId: string) => void;
+  addToHistory: (videoId: string) => void;
+  toggleLike: (videoId: string) => void;
+  toggleDislike: (videoId: string) => void;
+  toggleSubscribe: (channelId: string) => void;
+  addComment: (videoId: string, text: string, userName: string) => void;
+  incrementViews: (videoId: string) => void;
+  loadData: () => Promise<void>;
+  getFilteredVideos: () => VideoData[];
+  getVideoById: (id: string) => VideoData | undefined;
+  getCommentsByVideoId: (videoId: string) => CommentData[];
+  getVideosByChannel: (channelId: string) => VideoData[];
+  searchVideos: (query: string) => VideoData[];
+}
+
+export const useVideoStore = create<VideoState>((set, get) => ({
+  videos: sampleVideos,
+  shorts: sampleShorts,
+  savedVideos: [],
+  watchHistory: [],
+  likedVideos: [],
+  dislikedVideos: [],
+  subscribedChannels: [],
+  comments: sampleComments,
+  selectedCategory: 'All',
+  searchQuery: '',
+  recentSearches: [],
+
+  setCategory: (category: string) => set({ selectedCategory: category }),
+  setSearchQuery: (query: string) => set({ searchQuery: query }),
+
+  addRecentSearch: (query: string) => {
+    const { recentSearches } = get();
+    const updated = [query, ...recentSearches.filter(s => s !== query)].slice(0, 10);
+    set({ recentSearches: updated });
+    AsyncStorage.setItem('recentSearches', JSON.stringify(updated));
+  },
+
+  clearRecentSearches: () => {
+    set({ recentSearches: [] });
+    AsyncStorage.removeItem('recentSearches');
+  },
+
+  removeRecentSearch: (query: string) => {
+    const { recentSearches } = get();
+    const updated = recentSearches.filter(s => s !== query);
+    set({ recentSearches: updated });
+    AsyncStorage.setItem('recentSearches', JSON.stringify(updated));
+  },
+
+  toggleSave: (videoId: string) => {
+    const { savedVideos } = get();
+    const updated = savedVideos.includes(videoId)
+      ? savedVideos.filter(id => id !== videoId)
+      : [...savedVideos, videoId];
+    set({ savedVideos: updated });
+    AsyncStorage.setItem('savedVideos', JSON.stringify(updated));
+  },
+
+  addToHistory: (videoId: string) => {
+    const { watchHistory } = get();
+    const updated = [videoId, ...watchHistory.filter(id => id !== videoId)].slice(0, 100);
+    set({ watchHistory: updated });
+    AsyncStorage.setItem('watchHistory', JSON.stringify(updated));
+  },
+
+  toggleLike: (videoId: string) => {
+    const { likedVideos, dislikedVideos, videos } = get();
+    let updatedLiked: string[];
+    let updatedDisliked = dislikedVideos;
+    const updatedVideos = [...videos];
+
+    if (likedVideos.includes(videoId)) {
+      updatedLiked = likedVideos.filter(id => id !== videoId);
+      const v = updatedVideos.find(v => v.id === videoId);
+      if (v) v.likes -= 1;
+    } else {
+      updatedLiked = [...likedVideos, videoId];
+      const v = updatedVideos.find(v => v.id === videoId);
+      if (v) v.likes += 1;
+      if (dislikedVideos.includes(videoId)) {
+        updatedDisliked = dislikedVideos.filter(id => id !== videoId);
+        if (v) v.dislikes -= 1;
+      }
+    }
+    set({ likedVideos: updatedLiked, dislikedVideos: updatedDisliked, videos: updatedVideos });
+  },
+
+  toggleDislike: (videoId: string) => {
+    const { dislikedVideos, likedVideos, videos } = get();
+    let updatedDisliked: string[];
+    let updatedLiked = likedVideos;
+    const updatedVideos = [...videos];
+
+    if (dislikedVideos.includes(videoId)) {
+      updatedDisliked = dislikedVideos.filter(id => id !== videoId);
+      const v = updatedVideos.find(v => v.id === videoId);
+      if (v) v.dislikes -= 1;
+    } else {
+      updatedDisliked = [...dislikedVideos, videoId];
+      const v = updatedVideos.find(v => v.id === videoId);
+      if (v) v.dislikes += 1;
+      if (likedVideos.includes(videoId)) {
+        updatedLiked = likedVideos.filter(id => id !== videoId);
+        if (v) v.likes -= 1;
+      }
+    }
+    set({ dislikedVideos: updatedDisliked, likedVideos: updatedLiked, videos: updatedVideos });
+  },
+
+  toggleSubscribe: (channelId: string) => {
+    const { subscribedChannels } = get();
+    const updated = subscribedChannels.includes(channelId)
+      ? subscribedChannels.filter(id => id !== channelId)
+      : [...subscribedChannels, channelId];
+    set({ subscribedChannels: updated });
+    AsyncStorage.setItem('subscribedChannels', JSON.stringify(updated));
+  },
+
+  addComment: (videoId: string, text: string, userName: string) => {
+    const { comments } = get();
+    const newComment: CommentData = {
+      id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+      videoId,
+      userId: 'currentUser',
+      userName,
+      userAvatar: userName.split(' ').map(n => n[0]).join('').toUpperCase(),
+      text,
+      likes: 0,
+      createdAt: new Date().toISOString(),
+    };
+    set({ comments: [newComment, ...comments] });
+  },
+
+  incrementViews: (videoId: string) => {
+    const { videos } = get();
+    const updatedVideos = videos.map(v =>
+      v.id === videoId ? { ...v, views: v.views + 1 } : v
+    );
+    set({ videos: updatedVideos });
+  },
+
+  loadData: async () => {
+    try {
+      const [saved, history, recent, subs] = await Promise.all([
+        AsyncStorage.getItem('savedVideos'),
+        AsyncStorage.getItem('watchHistory'),
+        AsyncStorage.getItem('recentSearches'),
+        AsyncStorage.getItem('subscribedChannels'),
+      ]);
+      set({
+        savedVideos: saved ? JSON.parse(saved) : [],
+        watchHistory: history ? JSON.parse(history) : [],
+        recentSearches: recent ? JSON.parse(recent) : [],
+        subscribedChannels: subs ? JSON.parse(subs) : [],
+      });
+    } catch {
+      // ignore
+    }
+  },
+
+  getFilteredVideos: () => {
+    const { videos, selectedCategory } = get();
+    if (selectedCategory === 'All') return videos;
+    return videos.filter(v => v.category === selectedCategory);
+  },
+
+  getVideoById: (id: string) => {
+    const { videos, shorts } = get();
+    return [...videos, ...shorts].find(v => v.id === id);
+  },
+
+  getCommentsByVideoId: (videoId: string) => {
+    const { comments } = get();
+    return comments.filter(c => c.videoId === videoId);
+  },
+
+  getVideosByChannel: (channelId: string) => {
+    const { videos } = get();
+    return videos.filter(v => v.uploadedBy === channelId);
+  },
+
+  searchVideos: (query: string) => {
+    const { videos } = get();
+    const q = query.toLowerCase();
+    return videos.filter(v =>
+      v.title.toLowerCase().includes(q) ||
+      v.category.toLowerCase().includes(q) ||
+      v.uploaderName.toLowerCase().includes(q) ||
+      v.tags.some(t => t.toLowerCase().includes(q))
+    );
+  },
+}));

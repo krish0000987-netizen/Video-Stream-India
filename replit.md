@@ -94,3 +94,36 @@ Generated React Query hooks and fetch client from the OpenAPI spec (e.g. `useHea
 ### `scripts` (`@workspace/scripts`)
 
 Utility scripts package. Each script is a `.ts` file in `src/` with a corresponding npm script in `package.json`. Run scripts via `pnpm --filter @workspace/scripts run <script>`. Scripts can import any workspace package (e.g., `@workspace/db`) by adding it as a dependency in `scripts/package.json`.
+
+### `artifacts/india-video-player` (`@workspace/india-video-player`)
+
+React Native + Expo mobile app — YouTube-style Indian video streaming platform.
+
+- **Theme**: Dark mode (`#07090F` background), Indian tricolor accents (saffron `#FF9933`, white, green `#138808`)
+- **Font**: Baloo 2 (Google Fonts)
+- **State**: Zustand stores with AsyncStorage persistence
+- **Data**: Mock/sample data (Firebase-ready architecture)
+
+**Screens (12+):**
+- Auth: Login, Register
+- Main tabs: Home (featured+trending videos), Shorts (vertical scroll), Upload (3-step flow), Library (history/saved/downloads), Profile
+- Stack: Video Player (with comments/likes/subscribe), Search, Notifications, Edit Profile, Channel page
+
+**Key packages:** zustand, expo-av, dayjs, react-native-toast-message, @expo-google-fonts/baloo-2, expo-haptics, expo-image-picker
+
+**Structure:**
+```
+app/
+  (auth)/          Login, Register screens
+  (main)/          5-tab layout (home, shorts, upload, library, profile)
+  player/[id]      Video player with comments
+  channel/[id]     Channel page
+  search, notifications, edit-profile
+components/
+  ui/              Avatar, Badge, CategoryPills, LoadingSpinner
+  layout/          Header, TricolorBar
+  video/           VideoCard (featured/list/mini variants)
+constants/         colors, typography, spacing, data (mock)
+store/             useAuthStore, useVideoStore (Zustand)
+utils/             formatTime, formatViews
+```

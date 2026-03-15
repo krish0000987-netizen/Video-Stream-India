@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>India Video Player – Full UI</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --saffron:#FF9933;
+  --saffron-dark:#e07800;
+  --green:#138808;
+  --green2:#1aaa09;
+  --navy:#0A1B5C;
+  --navy2:#152680;
+  --bg:#07090f;
+  --bg2:#0d1120;
+  --bg3:#111827;
+  --card:#131d30;
+  --card2:#182238;
+  --border:#1e2d4a;
+  --border2:#253558;
+  --text:#eef2ff;
+  --text2:#a8b8d8;
+  --muted:#506080;
+  --font:'Baloo 2',sans-serif;
+}
+body{background:#181818;font-family:var(--font);display:flex;flex-direction:column;align-items:center;padding:2rem 1rem 4rem;gap:3rem;min-height:100vh;}
+
+/* ─── Section Label ─── */
+.section-label{font-family:var(--font);font-size:13px;font-weight:600;color:#aaa;text-align:center;margin-bottom:10px;letter-spacing:1px;text-transform:uppercase;}
+
+/* ─── Phone Frame ─── */
+.phone-row{display:flex;flex-wrap:wrap;gap:24px;justify-content:center;align-items:flex-start;}
+.phone{width:320px;background:var(--bg);border-radius:42px;border:2.5px solid #222;overflow:hidden;font-family:var(--font);position:relative;box-shadow:0 0 0 7px #111,0 30px 80px rgba(0,0,0,0.7);}
+.tribar{height:3px;background:linear-gradient(to right,#FF9933 33.3%,#fff 33.3% 66.6%,#138808 66.6%);}
+.statusbar{display:flex;justify-content:space-between;align-items:center;padding:10px 22px 4px;background:var(--bg);}
+.statusbar span{font-size:11px;color:#8899bb;font-weight:600;}
+.scroll{height:580px;overflow-y:auto;scrollbar-width:none;}
+.scroll::-webkit-scrollbar{display:none;}
+
+/* ─── Header ─── */
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:8px 16px 10px;border-bottom:1px solid var(--border);}
+.logo-wrap{display:flex;align-items:center;gap:7px;}
+.logo-icon{width:34px;height:34px;background:var(--navy);border-radius:10px;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;}
+.logo-play{width:0;height:0;border-style:solid;border-width:7px 0 7px 13px;border-color:transparent transparent transparent var(--saffron);margin-left:2px;}
+.logo-flag-strip{position:absolute;left:0;top:0;width:100%;height:33%;background:#FF9933;}
+.logo-flag-strip.w{top:33%;background:white;}
+.logo-flag-strip.g{top:66%;background:#138808;}
+.logo-text{font-size:16px;font-weight:800;color:var(--text);letter-spacing:-0.3px;}
+.logo-text span{background:linear-gradient(180deg,#FF9933,#138808);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.hdr-right{display:flex;gap:12px;align-items:center;}
+.hdr-right svg{width:20px;height:20px;fill:var(--text2);}
+.avatar-sm{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--saffron),var(--navy));display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:white;}
+
+/* ─── Search ─── */
+.searchbar{margin:10px 14px;background:var(--card);border:1px solid var(--border);border-radius:22px;display:flex;align-items:center;padding:8px 14px;gap:8px;}
+.searchbar svg{width:15px;height:15px;fill:var(--muted);flex-shrink:0;}
+.searchbar span{font-size:13px;color:var(--muted);}
+
+/* ─── Pills ─── */
+.pills{display:flex;gap:7px;padding:6px 14px 10px;overflow-x:auto;scrollbar-width:none;}
+.pills::-webkit-scrollbar{display:none;}
+.pill{padding:5px 14px;border-radius:20px;font-size:12px;font-weight:600;white-space:nowrap;background:var(--card);color:var(--text2);border:1px solid var(--border);cursor:pointer;font-family:var(--font);}
+.pill.on{background:var(--saffron);color:#fff;border-color:var(--saffron);}
+.pill.g{background:var(--green);color:#fff;border-color:var(--green);}
+
+/* ─── Featured Video ─── */
+.feat{margin:0 14px 16px;border-radius:16px;overflow:hidden;background:var(--card);cursor:pointer;}
+.vthumb{width:100%;height:165px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;}
+.vthumb-bg{position:absolute;inset:0;}
+.thumb-t1{background:linear-gradient(135deg,#0a1528 0%,#1a2a00 40%,#0a0a1a 100%);}
+.thumb-t2{background:linear-gradient(135deg,#1a0020 0%,#3a0050 50%,#0a0a1a 100%);}
+.thumb-t3{background:linear-gradient(135deg,#001020 0%,#003050 50%,#0a0a1a 100%);}
+.thumb-t4{background:linear-gradient(135deg,#1a1000 0%,#3a2000 50%,#0a0a1a 100%);}
+.thumb-t5{background:linear-gradient(135deg,#001a10 0%,#004020 50%,#0a0a1a 100%);}
+.thumb-t6{background:linear-gradient(135deg,#1a0010 0%,#400030 50%,#0a0a1a 100%);}
+.thumb-pattern{position:absolute;inset:0;opacity:0.08;background-image:repeating-linear-gradient(45deg,var(--saffron) 0,var(--saffron) 1px,transparent 0,transparent 50%);background-size:14px 14px;}
+.play-circle{width:46px;height:46px;background:rgba(255,153,51,0.92);border-radius:50%;display:flex;align-items:center;justify-content:center;z-index:2;position:relative;}
+.play-circle svg{width:18px;height:18px;fill:white;margin-left:3px;}
+.badge-live{position:absolute;top:10px;left:10px;background:#e53935;color:white;font-size:9px;font-weight:700;padding:3px 8px;border-radius:4px;letter-spacing:0.8px;font-family:var(--font);}
+.badge-dur{position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,0.8);color:white;font-size:10px;padding:2px 7px;border-radius:4px;font-family:var(--font);}
+.vinfo{padding:10px 12px 12px;}
+.vtitle{font-size:13px;font-weight:700;color:var(--text);line-height:1.4;margin-bottom:5px;}
+.vmeta{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);}
+.dot{width:3px;height:3px;background:var(--saffron);border-radius:50%;}
+
+/* ─── Section Title ─── */
+.sec-ttl{padding:4px 14px 10px;font-size:14px;font-weight:700;color:var(--text);display:flex;justify-content:space-between;align-items:center;}
+.sec-ttl a{font-size:11px;color:var(--saffron);font-weight:600;text-decoration:none;}
+
+/* ─── Video List ─── */
+.vlist{padding:0 14px;display:flex;flex-direction:column;gap:14px;padding-bottom:80px;}
+.vcard{display:flex;gap:10px;cursor:pointer;}
+.cthumb{width:112px;height:65px;border-radius:10px;flex-shrink:0;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;}
+.cplay{width:26px;height:26px;background:rgba(255,153,51,0.85);border-radius:50%;display:flex;align-items:center;justify-content:center;}
+.cplay svg{width:10px;height:10px;fill:white;margin-left:2px;}
+.cdur{position:absolute;bottom:4px;right:4px;background:rgba(0,0,0,0.8);color:white;font-size:9px;padding:1px 5px;border-radius:3px;font-family:var(--font);}
+.cinfo{flex:1;overflow:hidden;}
+.ctitle{font-size:12px;font-weight:600;color:var(--text);line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.cchan{font-size:11px;color:var(--muted);margin-top:3px;}
+.cviews{font-size:10px;color:#405070;margin-top:2px;}
+
+/* ─── Bottom Nav ─── */
+.bnav{position:absolute;bottom:0;left:0;right:0;background:rgba(7,9,15,0.97);border-top:1px solid var(--border);display:flex;padding:8px 0 14px;backdrop-filter:blur(10px);}
+.nitem{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;}
+.nitem svg{width:21px;height:21px;fill:var(--muted);}
+.nitem span{font-size:9px;color:var(--muted);font-weight:600;}
+.nitem.on svg{fill:var(--saffron);}
+.nitem.on span{color:var(--saffron);}
+
+/* ─── Player Screen ─── */
+.player-vid{width:100%;height:185px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;}
+.player-controls{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:30px;z-index:2;}
+.pctrl{width:36px;height:36px;display:flex;align-items:center;justify-content:center;}
+.pctrl svg{fill:rgba(255,255,255,0.85);width:22px;height:22px;}
+.pctrl.main{width:52px;height:52px;background:var(--saffron);border-radius:50%;}
+.pctrl.main svg{width:22px;height:22px;margin-left:3px;}
+.prog-area{padding:10px 14px 6px;}
+.prog-bar{height:3px;background:#1e2d4a;border-radius:2px;position:relative;margin-bottom:6px;}
+.prog-fill{height:100%;width:38%;background:var(--saffron);border-radius:2px;position:relative;}
+.prog-dot{width:11px;height:11px;background:var(--saffron);border-radius:50%;position:absolute;right:-5px;top:-4px;border:2px solid var(--bg);}
+.prog-times{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);}
+.ptitle-area{padding:10px 14px;}
+.ptitle{font-size:14px;font-weight:700;color:var(--text);line-height:1.4;margin-bottom:6px;}
+.pchan{display:flex;align-items:center;gap:9px;}
+.chav{width:30px;height:30px;background:linear-gradient(135deg,var(--saffron),var(--navy));border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:white;flex-shrink:0;}
+.chinf{flex:1;}
+.chname{font-size:12px;font-weight:700;color:var(--text);}
+.chsubs{font-size:10px;color:var(--muted);}
+.sub-btn{background:var(--saffron);color:white;border:none;border-radius:14px;padding:6px 13px;font-size:11px;font-weight:700;font-family:var(--font);cursor:pointer;}
+.act-row{display:flex;padding:10px 8px;gap:2px;border-top:1px solid var(--border);border-bottom:1px solid var(--border);}
+.actbtn{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;}
+.actbtn svg{width:18px;height:18px;fill:var(--text2);}
+.actbtn span{font-size:9px;color:var(--muted);}
+.cmts{padding:10px 14px 6px;}
+.cmts-hdr{font-size:13px;font-weight:700;color:var(--text);margin-bottom:10px;}
+.cmt{display:flex;gap:8px;margin-bottom:12px;}
+.cmtav{width:28px;height:28px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:white;}
+.cmtbody .cmtname{font-size:11px;font-weight:700;color:var(--text2);margin-bottom:2px;}
+.cmtbody .cmttxt{font-size:11px;color:#506080;line-height:1.4;}
+
+/* ─── Shorts Screen ─── */
+.short-wrap{position:relative;width:100%;height:420px;overflow:hidden;}
+.short-bg{position:absolute;inset:0;}
+.short-overlay{position:absolute;inset:0;background:linear-gradient(to top,rgba(7,9,15,0.95) 0%,rgba(7,9,15,0.3) 50%,rgba(7,9,15,0.1) 100%);}
+.short-right{position:absolute;right:14px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:18px;align-items:center;}
+.short-action{display:flex;flex-direction:column;align-items:center;gap:4px;}
+.short-action svg{width:26px;height:26px;fill:white;}
+.short-action span{font-size:9px;color:#ccc;font-weight:600;}
+.short-bottom{position:absolute;bottom:14px;left:14px;right:60px;}
+.short-chan{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+.short-av{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--saffron),var(--green));display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:white;}
+.short-channame{font-size:12px;font-weight:700;color:white;}
+.short-sub{font-size:10px;background:var(--saffron);color:white;padding:2px 8px;border-radius:10px;font-weight:700;margin-left:4px;}
+.short-title{font-size:12px;color:#ddd;line-height:1.4;}
+.short-tags{display:flex;gap:6px;margin-top:5px;flex-wrap:wrap;}
+.tag{font-size:10px;color:var(--saffron);font-weight:600;}
+.short-progress{position:absolute;bottom:0;left:0;right:0;height:2px;background:#333;}
+.short-prog-fill{height:100%;width:55%;background:var(--saffron);}
+
+/* ─── Search Screen ─── */
+.search-full{padding:0 14px 80px;}
+.search-active{margin:10px 0;background:var(--card);border:1.5px solid var(--saffron);border-radius:22px;display:flex;align-items:center;padding:9px 14px;gap:8px;}
+.search-active input{background:transparent;border:none;outline:none;color:var(--text);font-size:13px;font-family:var(--font);flex:1;}
+.search-active svg{width:15px;height:15px;fill:var(--saffron);}
+.trending-searches{margin:12px 0 8px;}
+.ts-label{font-size:12px;font-weight:700;color:var(--muted);margin-bottom:8px;letter-spacing:0.5px;}
+.ts-item{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);}
+.ts-item svg{width:16px;height:16px;fill:var(--muted);}
+.ts-item span{font-size:13px;color:var(--text2);}
+.ts-item .ts-fire{fill:var(--saffron);}
+.recent-label{font-size:12px;font-weight:700;color:var(--muted);margin:12px 0 8px;letter-spacing:0.5px;}
+.recent-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);}
+.recent-item svg{width:15px;height:15px;fill:var(--muted);}
+.recent-item span{font-size:13px;color:var(--text2);flex:1;}
+.recent-item .del{fill:#334;}
+
+/* ─── Profile Screen ─── */
+.profile-hero{background:linear-gradient(135deg,var(--navy) 0%,#0d1f3a 100%);padding:24px 16px 20px;text-align:center;position:relative;}
+.profile-hero::after{content:'';position:absolute;bottom:0;left:0;right:0;height:3px;background:linear-gradient(to right,#FF9933 33%,white 33% 66%,#138808 66%);}
+.pav{width:70px;height:70px;border-radius:50%;background:linear-gradient(135deg,var(--saffron),var(--navy));display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;color:white;margin:0 auto 10px;border:3px solid var(--saffron);}
+.pname{font-size:18px;font-weight:800;color:var(--text);}
+.pemail{font-size:11px;color:var(--text2);margin-top:3px;}
+.pstats{display:flex;justify-content:center;gap:28px;margin-top:14px;}
+.pstat{text-align:center;}
+.pstat .val{font-size:16px;font-weight:800;color:var(--saffron);}
+.pstat .lbl{font-size:10px;color:var(--muted);margin-top:1px;}
+.pmenu{padding:12px 14px 80px;}
+.pmenu-section{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:0.8px;margin:14px 0 6px;padding-left:4px;}
+.pmenu-item{display:flex;align-items:center;gap:12px;padding:12px 10px;border-radius:12px;cursor:pointer;margin-bottom:2px;}
+.pmenu-item:hover{background:var(--card);}
+.pmenu-item svg{width:20px;height:20px;flex-shrink:0;}
+.pmenu-item .pmi-text{flex:1;}
+.pmenu-item .pmi-label{font-size:13px;font-weight:600;color:var(--text);}
+.pmenu-item .pmi-sub{font-size:10px;color:var(--muted);margin-top:1px;}
+.pmenu-item .pmi-badge{font-size:10px;background:var(--saffron);color:white;padding:2px 7px;border-radius:8px;font-weight:700;}
+.pmenu-item .pmi-arrow{fill:var(--muted);width:16px;height:16px;}
+.ic-s{fill:var(--saffron);}
+.ic-g{fill:var(--green);}
+.ic-n{fill:var(--navy2);}
+.ic-r{fill:#e53935;}
+
+/* ─── Library Screen ─── */
+.lib-tabs{display:flex;border-bottom:1px solid var(--border);margin:0 14px;}
+.lib-tab{flex:1;text-align:center;padding:10px 0;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer;position:relative;}
+.lib-tab.on{color:var(--saffron);}
+.lib-tab.on::after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:2px;background:var(--saffron);}
+.lib-section{padding:12px 14px 80px;}
+.lib-hdr{font-size:13px;font-weight:700;color:var(--text);margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+.lib-hdr svg{width:16px;height:16px;fill:var(--saffron);}
+.lib-hgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;}
+.lib-card{border-radius:12px;overflow:hidden;background:var(--card);cursor:pointer;}
+.lib-card-thumb{height:72px;display:flex;align-items:center;justify-content:center;position:relative;}
+.lib-card-info{padding:6px 8px 8px;}
+.lib-card-title{font-size:11px;font-weight:600;color:var(--text);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3;}
+.lib-card-views{font-size:10px;color:var(--muted);margin-top:2px;}
+
+/* ─── Notification Screen ─── */
+.notif-list{padding:10px 14px 80px;}
+.notif-item{display:flex;gap:10px;padding:12px 0;border-bottom:1px solid var(--border);cursor:pointer;}
+.notif-item.unread{background:rgba(255,153,51,0.04);margin:0 -14px;padding:12px 14px;}
+.notif-av{width:36px;height:36px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:white;}
+.notif-thumb{width:56px;height:36px;border-radius:6px;flex-shrink:0;display:flex;align-items:center;justify-content:center;}
+.notif-body{flex:1;}
+.notif-text{font-size:12px;color:var(--text2);line-height:1.4;}
+.notif-text strong{color:var(--text);font-weight:700;}
+.notif-time{font-size:10px;color:var(--muted);margin-top:3px;}
+.unread-dot{width:8px;height:8px;background:var(--saffron);border-radius:50%;flex-shrink:0;margin-top:4px;}
+
+/* ─── Page title ─── */
+.page-title{font-size:24px;font-weight:800;color:white;text-align:center;letter-spacing:-0.5px;}
+.page-title span{background:linear-gradient(90deg,#FF9933,#fff,#138808);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.page-sub{font-size:12px;color:#666;text-align:center;margin-top:4px;margin-bottom:0;}
+</style>
+</head>
+<body>
+
+<div style="text-align:center;margin-bottom:1rem;">
+  <div class="page-title"><span>India Video Player</span></div>
+  <div class="page-sub">Complete App UI — All Screens</div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     ROW 1: Home + Player
+═══════════════════════════════════════════ -->
+<div>
+<div class="section-label">Screen 1 – Home Feed &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Screen 2 – Video Player</div>
+<div class="phone-row">
+
+<!-- PHONE 1: HOME -->
+<div class="phone">
+  <div class="tribar"></div>
+  <div class="statusbar"><span>9:41</span><span style="color:#FF9933;">●●●</span></div>
+  <div class="hdr">
+    <div class="logo-wrap">
+      <div class="logo-icon" style="position:relative;overflow:hidden;background:var(--navy);">
+        <div class="logo-flag-strip"></div>
+        <div class="logo-flag-strip w"></div>
+        <div class="logo-flag-strip g"></div>
+        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;">
+          <div class="logo-play"></div>
+        </div>
+      </div>
+      <div class="logo-text">India<span>Play</span></div>
+    </div>
+    <div class="hdr-right">
+      <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.5 6.5 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+      <svg viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
+      <div class="avatar-sm">RK</div>
+    </div>
+  </div>
+  <div class="scroll">
+    <div class="searchbar"><svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.5 6.5 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg><span>Search videos, channels…</span></div>
+    <div class="pills">
+      <div class="pill on">All</div><div class="pill">Bollywood</div><div class="pill">Cricket</div><div class="pill">News</div><div class="pill">Comedy</div><div class="pill">Music</div><div class="pill">Food</div><div class="pill">Devotional</div>
+    </div>
+    <div class="feat">
+      <div class="vthumb thumb-t1">
+        <div class="vthumb-bg thumb-t1"></div><div class="thumb-pattern"></div>
+        <div class="play-circle"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>
+        <div class="badge-live">● LIVE</div><div class="badge-dur">43:21</div>
+      </div>
+      <div class="vinfo">
+        <div class="vtitle">IND vs AUS – 3rd Test Day 2 Live Full Coverage 🏏</div>
+        <div class="vmeta"><span>StarSports India</span><div class="dot"></div><span>8.2M watching</span><div class="dot"></div><span style="color:#e53935;font-weight:700;">LIVE</span></div>
+      </div>
+    </div>
+    <div class="sec-ttl">Trending Now <a href="#">See all →</a></div>
+    <div class="vlist">
+      <div class="vcard"><div class="cthumb thumb-t2"><div class="thumb-pattern"></div><div class="cplay"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div><div class="cdur">12:47</div></div><div class="cinfo"><div class="ctitle">Mumbai Street Food Tour – 10 Must Try Dishes in 2025</div><div class="cchan">Foodie India</div><div class="cviews">2.4M views • 2 days ago</div></div></div>
+      <div class="vcard"><div class="cthumb thumb-t3"><div class="thumb-pattern"></div><div class="cplay"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div><div class="cdur">5:30</div></div><div class="cinfo"><div class="ctitle">Pathaan 2 Official Trailer | Shah Rukh Khan | 2025</div><div class="cchan">YRF Films</div><div class="cviews">18M views • 1 week ago</div></div></div>
+      <div class="vcard"><div class="cthumb thumb-t4"><div class="thumb-pattern"></div><div class="cplay"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div><div class="cdur">28:15</div></div><div class="cinfo"><div class="ctitle">Union Budget 2025 Full Analysis – What It Means For You</div><div class="cchan">NDTV India</div><div class="cviews">3.1M views • 3 days ago</div></div></div>
+      <div class="vcard"><div class="cthumb thumb-t5"><div class="thumb-pattern"></div><div class="cplay"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div><div class="cdur">9:04</div></div><div class="cinfo"><div class="ctitle">Diljit Dosanjh Unstoppable Tour Highlights 2025</div><div class="cchan">Diljit Official</div><div class="cviews">5.6M views • 5 days ago</div></div></div>
+      <div class="vcard"><div class="cthumb thumb-t6"><div class="thumb-pattern"></div><div class="cplay"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div><div class="cdur">6:22</div></div><div class="cinfo"><div class="ctitle">Hanuman Chalisa – Peaceful Morning Version 🙏</div><div class="cchan">Bhakti Sagar</div><div class="cviews">9.8M views • 1 month ago</div></div></div>
+    </div>
+  </div>
+  <div class="bnav">
+    <div class="nitem on"><svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span>Home</span></div>
+    <div class="nitem"><svg viewBox="0 0 24 24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-8 12.5v-9l6 4.5-6 4.5z"/></svg><span>Shorts</span></div>
+    <div class="nitem"><svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg><span>Live</span></div>
+    <div class="nitem"><svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg><span>Library</span></div>
+    <div class="nitem"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/></svg><span>Profile</span></div>
+  </div>
+</div>
+
+<!-- PHONE 2: PLAYER -->
+<div class="phone">
+  <div class="tribar"></div>
+  <div class="statusbar"><span>9:41</span><span style="color:#FF9933;">●●●</span></div>
+  <div class="scroll" style="height:590px;">
+    <div class="player-vid thumb-t1">
+      <div class="thumb-pattern"></div>
+      <div class="player-controls">
+        <div class="pctrl"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg></div>
+        <div class="pctrl main"><svg viewBox="0 0 24 24" fill="white"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg></div>
+        <div class="pctrl"><svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zm2.5-6 5.5 4V8L8.5 12zm5.5-6v12h2V6h-2z"/></svg></div>
+      </div>
+      <div style="position:absolute;top:10px;left:10px;z-index:3;"><svg viewBox="0 0 24 24" width="20" height="20" fill="rgba(255,255,255,0.8)"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></div>
+      <div style="position:absolute;top:10px;right:10px;z-index:3;display:flex;gap:10px;">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="rgba(255,255,255,0.8)"><path d="M7 3H5c-1.1 0-2 .9-2 2v2h2V5h2V3zM3 13h2v2H3zm16-8h-2V3h-2v2h2v2h2V5zM13 3h-2v2h2V3zm6 10h2v2h-2zm0 4v2h-2v2h2c1.1 0 2-.9 2-2v-2h-2zM3 17v2c0 1.1.9 2 2 2h2v-2H5v-2H3zm10 4h-2v2h2v-2z"/></svg>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="rgba(255,255,255,0.8)"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
+      </div>
+      <div style="position:absolute;bottom:10px;left:14px;background:rgba(0,0,0,0.7);color:white;font-size:10px;padding:2px 8px;border-radius:4px;font-family:var(--font);">HD 1080p ▾</div>
+      <div class="badge-live" style="top:auto;left:auto;bottom:10px;right:14px;">● LIVE</div>
+    </div>
+    <div class="prog-area">
+      <div class="prog-bar"><div class="prog-fill"><div class="prog-dot"></div></div></div>
+      <div class="prog-times"><span>16:32</span><span>43:21</span></div>
+    </div>
+    <div class="ptitle-area">
+      <div class="ptitle">IND vs AUS – 3rd Test Day 2 Live Coverage 🏏</div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:10px;">8.2M watching • LIVE • 142K likes</div>
+      <div class="pchan">
+        <div class="chav">SS</div>
+        <div class="chinf"><div class="chname">StarSports India <span style="background:var(--green);color:white;font-size:9px;padding:1px 5px;border-radius:4px;font-weight:700;margin-left:4px;">✓</span></div><div class="chsubs">42M subscribers</div></div>
+        <button class="sub-btn">Subscribe</button>
+      </div>
+    </div>
+    <div class="act-row">
+      <div class="actbtn"><svg viewBox="0 0 24 24"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg><span>1.2M</span></div>
+      <div class="actbtn"><svg viewBox="0 0 24 24"><path d="M15 3H6c-.83 0-1.54.5-1.84 1.22l-3.02 7.05c-.09.23-.14.47-.14.73v2c0 1.1.9 2 2 2h6.31l-.95 4.57-.03.32c0 .41.17.79.44 1.06L10.83 23l6.59-6.59c.36-.36.58-.86.58-1.41V5c0-1.1-.9-2-2-2zm4 0v12h4V3h-4z"/></svg><span>Dislike</span></div>
+      <div class="actbtn"><svg viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92 1.61 0 2.92-1.31 2.92-2.92s-1.31-2.92-2.92-2.92z"/></svg><span>Share</span></div>
+      <div class="actbtn"><svg viewBox="0 0 24 24"><path d="M17 3H7c-1.1 0-1.99.9-1.99 2L5 21l7-3 7 3V5c0-1.1-.9-2-2-2z"/></svg><span>Save</span></div>
+      <div class="actbtn"><svg viewBox="0 0 24 24"><path d="M14 6l-1-2H5v17h2v-7h5l1 2h7V6h-6zm4 8h-4l-1-2H7V6h5l1 2h5v6z"/></svg><span>Report</span></div>
+    </div>
+    <div class="cmts">
+      <div class="cmts-hdr">Comments <span style="color:var(--muted);font-size:11px;">48.2K</span></div>
+      <div class="cmt"><div class="cmtav" style="background:var(--saffron);">R</div><div class="cmtbody"><div class="cmtname">Rahul Kumar</div><div class="cmttxt">Rohit Sharma playing unbelievably today! Jai Hind! 🇮🇳</div></div></div>
+      <div class="cmt"><div class="cmtav" style="background:var(--green);">P</div><div class="cmtbody"><div class="cmtname">Priya Singh</div><div class="cmttxt">Best coverage quality on any Indian streaming app. So smooth!</div></div></div>
+      <div class="cmt"><div class="cmtav" style="background:var(--navy2);">A</div><div class="cmtbody"><div class="cmtname">Amit Verma</div><div class="cmttxt">India needs 120 more runs. Come on boys! 💪</div></div></div>
+    </div>
+    <div style="padding:8px 14px 80px;">
+      <div class="sec-ttl" style="padding:0 0 10px;">Up Next</div>
+      <div class="vcard"><div class="cthumb thumb-t3"><div class="thumb-pattern"></div><div class="cplay"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div><div class="cdur">22:10</div></div><div class="cinfo"><div class="ctitle">Virat Kohli Best Innings of 2025 Compilation</div><div class="cchan">Cricket Adda</div><div class="cviews">4.1M views</div></div></div>
+    </div>
+  </div>
+</div>
+
+</div><!-- end phone-row -->
+</div>
+
+<!-- ══════════════════════════════════════════
+     ROW 2: Shorts + Search
+═══════════════════════════════════════════ -->
+<div>
+<div class="section-label">Screen 3 – Shorts &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Screen 4 – Search</div>
+<div class="phone-row">
+
+<!-- PHONE 3: SHORTS -->
+<div class="phone">
+  <div class="tribar"></div>
+  <div class="statusbar"><span>9:41</span><span style="color:#FF9933;">●●●</span></div>
+  <div class="hdr">
+    <div class="logo-wrap">
+      <div class="logo-icon" style="position:relative;overflow:hidden;background:var(--navy);">
+        <div class="logo-flag-strip"></div><div class="logo-flag-strip w"></div><div class="logo-flag-strip g"></div>
+        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;"><div class="logo-play"></div></div>
+      </div>
+      <div class="logo-text">India<span>Play</span></div>
+    </div>
+    <div class="hdr-right">
+      <svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>
+      <svg viewBox="0 0 24 24"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
+    </div>
+  </div>
+  <div style="position:relative;">
+    <div class="short-wrap">
+      <div class="vthumb-bg thumb-t5" style="position:absolute;inset:0;"></div>
+      <div class="thumb-pattern" style="opacity:0.1;"></div>
+      <div class="short-overlay"></div>
+      <!-- Big play indicator -->
+      <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:2;">
+        <div style="width:56px;height:56px;background:rgba(255,153,51,0.15);border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid rgba(255,153,51,0.5);">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="rgba(255,153,51,0.9)"><path d="M8 5v14l11-7z"/></svg>
+        </div>
+      </div>
+      <div class="short-right">
+        <div class="short-action"><svg viewBox="0 0 24 24"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg><span>48K</span></div>
+        <div class="short-action"><svg viewBox="0 0 24 24"><path d="M21.99 4c0-1.1-.89-2-1.99-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14l4 4-.01-18z"/></svg><span>3.2K</span></div>
+        <div class="short-action"><svg viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92 1.61 0 2.92-1.31 2.92-2.92s-1.31-2.92-2.92-2.92z"/></svg><span>Share</span></div>
+        <div class="short-action"><svg viewBox="0 0 24 24"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg><span>More</span></div>
+      </div>
+      <div class="short-bottom">
+        <div class="short-chan">
+          <div class="short-av">FI</div>
+          <span class="short-channame">Foodie India</span>
+          <span class="short-sub">+ Follow</span>
+        </div>
+        <div class="short-title">Crispy Vada Pav at Dadar Station – Only ₹15! Must Try 🔥 #MumbaiFood #Shorts</div>
+        <div class="short-tags"><span class="tag">#MumbaiFood</span><span class="tag">#Shorts</span><span class="tag">#StreetFood</span></div>
+      </div>
+      <div class="short-progress"><div class="short-prog-fill"></div></div>
+    </div>
+    <!-- Scroll indicator -->
+    <div style="display:flex;flex-direction:column;align-items:center;padding:8px 0 6px;gap:4px;">
+      <div style="font-size:10px;color:var(--muted);">Swipe up for next</div>
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="var(--muted)"><path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z"/></svg>
+    </div>
+    <!-- Next short preview -->
+    <div style="margin:0 14px 10px;border-radius:12px;overflow:hidden;opacity:0.5;">
+      <div class="vthumb thumb-t6" style="height:80px;"><div class="thumb-pattern"></div><div class="play-circle" style="width:30px;height:30px;"><svg viewBox="0 0 24 24" style="width:12px;height:12px;fill:white;margin-left:2px;"><path d="M8 5v14l11-7z"/></svg></div></div>
+    </div>
+  </div>
+  <div class="bnav">
+    <div class="nitem"><svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span>Home</span></div>
+    <div class="nitem on"><svg viewBox="0 0 24 24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-8 12.5v-9l6 4.5-6 4.5z"/></svg><span>Shorts</span></div>
+    <div class="nitem"><svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg><span>Live</span></div>
+    <div class="nitem"><svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg><span>Library</span></div>
+    <div class="nitem"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/></svg><span>Profile</span></div>
+  </div>
+</div>
+
+<!-- PHONE 4: SEARCH -->
+<div class="phone">
+  <div class="tribar"></div>
+  <div class="statusbar"><span>9:41</span><span style="color:#FF9933;">●●●</span></div>
+  <div class="hdr">
+    <svg viewBox="0 0 24 24" style="width:20px;height:20px;fill:var(--text2);margin-right:4px;"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+    <div style="flex:1;background:var(--card);border:1.5px solid var(--saffron);border-radius:20px;display:flex;align-items:center;padding:7px 12px;gap:8px;">
+      <svg viewBox="0 0 24 24" style="width:14px;height:14px;fill:var(--saffron);flex-shrink:0;"><path d="M15.5 14h-.79l-.28-.27A6.5 6.5 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+      <span style="font-size:13px;color:var(--text2);">Cricket highlights…</span>
+    </div>
+    <svg viewBox="0 0 24 24" style="width:20px;height:20px;fill:var(--saffron);margin-left:10px;"><path d="M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></svg>
+  </div>
+  <div class="scroll">
+    <div class="search-full">
+      <div style="display:flex;gap:8px;margin:10px 0;">
+        <div class="pill on">Videos</div><div class="pill">Channels</div><div class="pill">Live</div><div class="pill g">Shorts</div>
+      </div>
+      <div class="trending-searches">
+        <div class="ts-label">🔥 TRENDING IN INDIA</div>
+        <div class="ts-item"><svg class="ts-fire" viewBox="0 0 24 24"><path d="M13.5.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67z"/></svg><span>IND vs AUS Live Score</span></div>
+        <div class="ts-item"><svg class="ts-fire" viewBox="0 0 24 24"><path d="M13.5.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67z"/></svg><span>Pathaan 2 Trailer</span></div>
+        <div class="ts-item"><svg class="ts-fire" viewBox="0 0 24 24"><path d="M13.5.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67z"/></svg><span>Budget 2025 Analysis</span></div>
+        <div class="ts-item"><svg viewBox="0 0 24 24" style="fill:var(--muted);width:16px;height:16px;"><path d="M15.5 14h-.79l-.28-.27A6.5 6.5 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg><span>Diljit Dosanjh Concert</span></div>
+        <div class="ts-item"><svg viewBox="0 0 24 24" style="fill:var(--muted);width:16px;height:16px;"><path d="M15.5 14h-.79l-.28-.27A6.5 6.5 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg><span>Hanuman Chalisa New Version</span></div>
+      </div>
+      <div class="recent-label">⏱ RECENT SEARCHES</div>
+      <div class="recent-item"><svg viewBox="0 0 24 24"><path d="M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg><span>Mumbai street food shorts</span><svg class="del" viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></div>
+      <div class="recent-item"><svg viewBox="0 0 24 24"><path d="M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg><span>Virat Kohli batting 2025</span><svg class="del" viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></div>
+      <div style="margin-top:16px;">
+        <div class="sec-ttl" style="padding:0 0 10px;">Suggested Channels</div>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div style="width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#FF9933,#0A1B5C);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:white;">CA</div>
+            <div style="flex:1;"><div style="font-size:13px;font-weight:700;color:var(--text);">Cricket Adda</div><div style="font-size:11px;color:var(--muted);">28M subscribers</div></div>
+            <button class="sub-btn" style="font-size:10px;padding:5px 10px;">Follow</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div style="width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#138808,#0A1B5C);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:white;">FI</div>
+            <div style="flex:1;"><div style="font-size:13px;font-weight:700;color:var(--text);">Foodie India</div><div style="font-size:11px;color:var(--muted);">14M subscribers</div></div>
+            <button class="sub-btn" style="font-size:10px;padding:5px 10px;">Follow</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="bnav">
+    <div class="nitem"><svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span>Home</span></div>
+    <div class="nitem"><svg viewBox="0 0 24 24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-8 12.5v-9l6 4.5-6 4.5z"/></svg><span>Shorts</span></div>
+    <div class="nitem on"><svg viewBox="0 0 24 24" style="fill:var(--saffron);"><path d="M15.5 14h-.79l-.28-.27A6.5 6.5 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg><span style="color:var(--saffron);">Search</span></div>
+    <div class="nitem"><svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg><span>Library</span></div>
+    <div class="nitem"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/></svg><span>Profile</span></div>
+  </div>
+</div>
+
+</div></div>
+
+<!-- ══════════════════════════════════════════
+     ROW 3: Library + Profile
+═══════════════════════════════════════════ -->
+<div>
+<div class="section-label">Screen 5 – Library &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Screen 6 – Profile</div>
+<div class="phone-row">
+
+<!-- PHONE 5: LIBRARY -->
+<div class="phone">
+  <div class="tribar"></div>
+  <div class="statusbar"><span>9:41</span><span style="color:#FF9933;">●●●</span></div>
+  <div class="hdr">
+    <div class="logo-text" style="font-size:17px;">Library</div>
+    <div class="hdr-right">
+      <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.5 6.5 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+    </div>
+  </div>
+  <div class="lib-tabs">
+    <div class="lib-tab on">Watch History</div>
+    <div class="lib-tab">Saved</div>
+    <div class="lib-tab">Downloads</div>
+  </div>
+  <div class="scroll">
+    <div class="lib-section">
+      <div class="lib-hdr"><svg viewBox="0 0 24 24"><path d="M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg>Today</div>
+      <div class="vlist" style="padding:0;margin-bottom:16px;">
+        <div class="vcard"><div class="cthumb thumb-t1"><div class="thumb-pattern"></div><div class="cplay"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div><div class="cdur">43:21</div></div><div class="cinfo"><div class="ctitle">IND vs AUS – 3rd Test Day 2 Live</div><div class="cchan">StarSports India</div><div class="cviews">Watched 38 min ago</div></div></div>
+        <div class="vcard"><div class="cthumb thumb-t4"><div class="thumb-pattern"></div><div class="cplay"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div><div class="cdur">9:04</div></div><div class="cinfo"><div class="ctitle">Diljit Dosanjh Unstoppable Tour Highlights</div><div class="cchan">Diljit Official</div><div class="cviews">Watched 2 hrs ago</div></div></div>
+      </div>
+      <div class="lib-hdr"><svg viewBox="0 0 24 24"><path d="M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg>Yesterday</div>
+      <div class="lib-hgrid">
+        <div class="lib-card"><div class="lib-card-thumb thumb-t2"><div class="thumb-pattern"></div><div class="cplay"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div><div class="cdur">5:30</div></div><div class="lib-card-info"><div class="lib-card-title">Pathaan 2 Official Trailer</div><div class="lib-card-views">YRF Films</div></div></div>
+        <div class="lib-card"><div class="lib-card-thumb thumb-t5"><div class="thumb-pattern"></div><div class="cplay"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div><div class="cdur">6:22</div></div><div class="lib-card-info"><div class="lib-card-title">Hanuman Chalisa Morning</div><div class="lib-card-views">Bhakti Sagar</div></div></div>
+        <div class="lib-card"><div class="lib-card-thumb thumb-t3"><div class="thumb-pattern"></div><div class="cplay"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div><div class="cdur">28:15</div></div><div class="lib-card-info"><div class="lib-card-title">Budget 2025 Analysis</div><div class="lib-card-views">NDTV India</div></div></div>
+        <div class="lib-card"><div class="lib-card-thumb thumb-t6"><div class="thumb-pattern"></div><div class="cplay"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div><div class="cdur">12:47</div></div><div class="lib-card-info"><div class="lib-card-title">Mumbai Street Food Tour</div><div class="lib-card-views">Foodie India</div></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="bnav">
+    <div class="nitem"><svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span>Home</span></div>
+    <div class="nitem"><svg viewBox="0 0 24 24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-8 12.5v-9l6 4.5-6 4.5z"/></svg><span>Shorts</span></div>
+    <div class="nitem"><svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg><span>Live</span></div>
+    <div class="nitem on"><svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg><span>Library</span></div>
+    <div class="nitem"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/></svg><span>Profile</span></div>
+  </div>
+</div>
+
+<!-- PHONE 6: PROFILE -->
+<div class="phone">
+  <div class="tribar"></div>
+  <div class="statusbar"><span>9:41</span><span style="color:#FF9933;">●●●</span></div>
+  <div class="scroll" style="height:590px;">
+    <div class="profile-hero">
+      <div class="pav">R</div>
+      <div class="pname">Rahul Kumar</div>
+      <div class="pemail">rahul.kumar@gmail.com</div>
+      <div class="pstats">
+        <div class="pstat"><div class="val">247</div><div class="lbl">Videos Watched</div></div>
+        <div class="pstat"><div class="val">18</div><div class="lbl">Subscriptions</div></div>
+        <div class="pstat"><div class="val">42</div><div class="lbl">Saved</div></div>
+      </div>
+    </div>
+    <div class="pmenu">
+      <div class="pmenu-section">ACCOUNT</div>
+      <div class="pmenu-item">
+        <svg class="ic-s" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/></svg>
+        <div class="pmi-text"><div class="pmi-label">Edit Profile</div><div class="pmi-sub">Name, photo, bio</div></div>
+        <svg class="pmi-arrow" viewBox="0 0 24 24"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
+      </div>
+      <div class="pmenu-item">
+        <svg class="ic-s" viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
+        <div class="pmi-text"><div class="pmi-label">Notifications</div><div class="pmi-sub">Manage alerts</div></div>
+        <span class="pmi-badge">3</span>
+        <svg class="pmi-arrow" viewBox="0 0 24 24"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
+      </div>
+      <div class="pmenu-section">PREFERENCES</div>
+      <div class="pmenu-item">
+        <svg class="ic-g" viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm6.93 6h-2.95c-.32-1.25-.78-2.45-1.38-3.56 1.84.63 3.37 1.9 4.33 3.56zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2 0 .68.06 1.34.14 2H4.26zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56-1.84-.63-3.37-1.9-4.33-3.56zm2.95-8H5.08c.96-1.66 2.49-2.93 4.33-3.56C8.81 5.55 8.35 6.75 8.03 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66c-.09-.66-.16-1.32-.16-2 0-.68.07-1.35.16-2h4.68c.09.65.16 1.32.16 2 0 .68-.07 1.34-.16 2zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95c-.96 1.65-2.49 2.93-4.33 3.56zM16.36 14c.08-.66.14-1.32.14-2 0-.68-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z"/></svg>
+        <div class="pmi-text"><div class="pmi-label">Language</div><div class="pmi-sub">Hindi, English +20</div></div>
+        <svg class="pmi-arrow" viewBox="0 0 24 24"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
+      </div>
+      <div class="pmenu-item">
+        <svg class="ic-n" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+        <div class="pmi-text"><div class="pmi-label">Privacy & Security</div><div class="pmi-sub">Data, permissions</div></div>
+        <svg class="pmi-arrow" viewBox="0 0 24 24"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
+      </div>
+      <div class="pmenu-item">
+        <svg class="ic-s" viewBox="0 0 24 24"><path d="M19.43 12.98c.04-.32.07-.64.07-.98s-.03-.66-.07-.98l2.11-1.65c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.3-.61-.22l-2.49 1c-.52-.4-1.08-.73-1.69-.98l-.38-2.65C14.46 2.18 14.25 2 14 2h-4c-.25 0-.46.18-.49.42l-.38 2.65c-.61.25-1.17.59-1.69.98l-2.49-1c-.23-.09-.49 0-.61.22l-2 3.46c-.13.22-.07.49.12.64l2.11 1.65c-.04.32-.07.65-.07.98s.03.66.07.98l-2.11 1.65c-.19.15-.24.42-.12.64l2 3.46c.12.22.39.3.61.22l2.49-1c.52.4 1.08.73 1.69.98l.38 2.65c.03.24.24.42.49.42h4c.25 0 .46-.18.49-.42l.38-2.65c.61-.25 1.17-.59 1.69-.98l2.49 1c.23.09.49 0 .61-.22l2-3.46c.12-.22.07-.49-.12-.64l-2.11-1.65zM12 15.5c-1.93 0-3.5-1.57-3.5-3.5s1.57-3.5 3.5-3.5 3.5 1.57 3.5 3.5-1.57 3.5-3.5 3.5z"/></svg>
+        <div class="pmi-text"><div class="pmi-label">App Settings</div><div class="pmi-sub">Quality, data, storage</div></div>
+        <svg class="pmi-arrow" viewBox="0 0 24 24"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
+      </div>
+      <div class="pmenu-section">SUPPORT</div>
+      <div class="pmenu-item">
+        <svg class="ic-g" viewBox="0 0 24 24"><path d="M11 18h2v-2h-2v2zm1-16C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-2.21 0-4 1.79-4 4h2c0-1.1.9-2 2-2s2 .9 2 2c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5 0-2.21-1.79-4-4-4z"/></svg>
+        <div class="pmi-text"><div class="pmi-label">Help & Support</div></div>
+        <svg class="pmi-arrow" viewBox="0 0 24 24"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
+      </div>
+      <div class="pmenu-item">
+        <svg class="ic-r" viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>
+        <div class="pmi-text"><div class="pmi-label" style="color:#e53935;">Sign Out</div></div>
+        <svg class="pmi-arrow" viewBox="0 0 24 24"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
+      </div>
+      <div style="text-align:center;margin-top:20px;font-size:10px;color:var(--muted);">India Video Player v2.1.0<br/>Made with 🇮🇳 in India</div>
+    </div>
+  </div>
+  <div class="bnav">
+    <div class="nitem"><svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span>Home</span></div>
+    <div class="nitem"><svg viewBox="0 0 24 24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-8 12.5v-9l6 4.5-6 4.5z"/></svg><span>Shorts</span></div>
+    <div class="nitem"><svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg><span>Live</span></div>
+    <div class="nitem"><svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg><span>Library</span></div>
+    <div class="nitem on"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/></svg><span>Profile</span></div>
+  </div>
+</div>
+
+</div></div>
+
+<!-- ══════════════════════════════════════════
+     ROW 4: Upload Step 1 + Upload Step 2 (Details)
+═══════════════════════════════════════════ -->
+<style>
+/* Upload specific styles */
+.upload-zone{margin:14px;border:2px dashed var(--border2);border-radius:18px;padding:28px 16px;display:flex;flex-direction:column;align-items:center;gap:10px;cursor:pointer;background:var(--card);transition:border-color 0.2s;}
+.upload-zone:hover{border-color:var(--saffron);}
+.upload-icon-wrap{width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,rgba(255,153,51,0.15),rgba(10,27,92,0.3));display:flex;align-items:center;justify-content:center;border:2px solid rgba(255,153,51,0.3);}
+.upload-icon-wrap svg{width:30px;height:30px;fill:var(--saffron);}
+.upload-title{font-size:15px;font-weight:700;color:var(--text);}
+.upload-sub{font-size:11px;color:var(--muted);text-align:center;line-height:1.5;}
+.upload-btn-row{display:flex;gap:10px;margin:0 14px;}
+.ubtn{flex:1;padding:11px 0;border-radius:12px;font-size:13px;font-weight:700;font-family:var(--font);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;border:none;}
+.ubtn svg{width:16px;height:16px;}
+.ubtn-primary{background:var(--saffron);color:white;}
+.ubtn-primary svg{fill:white;}
+.ubtn-secondary{background:var(--card);color:var(--text2);border:1px solid var(--border2);}
+.ubtn-secondary svg{fill:var(--text2);}
+.ubtn-green{background:var(--green);color:white;}
+.ubtn-green svg{fill:white;}
+.upload-type-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 14px;}
+.utype-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;}
+.utype-card.active{border-color:var(--saffron);background:rgba(255,153,51,0.07);}
+.utype-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;}
+.utype-icon svg{width:22px;height:22px;}
+.utype-label{font-size:12px;font-weight:700;color:var(--text);}
+.utype-desc{font-size:10px;color:var(--muted);line-height:1.3;}
+.form-group{margin:0 14px 12px;}
+.form-label{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:0.5px;margin-bottom:6px;}
+.form-input{width:100%;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:13px;color:var(--text);font-family:var(--font);outline:none;}
+.form-input:focus{border-color:var(--saffron);}
+.form-textarea{width:100%;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:12px;color:var(--text);font-family:var(--font);outline:none;resize:none;height:70px;}
+.form-textarea:focus{border-color:var(--saffron);}
+.thumb-picker{display:flex;gap:8px;margin:0 14px 12px;}
+.tpick{flex:1;height:60px;border-radius:10px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;position:relative;}
+.tpick.active{border:2px solid var(--saffron);}
+.tpick-add{flex-shrink:0;width:60px;height:60px;border-radius:10px;border:1.5px dashed var(--border2);display:flex;align-items:center;justify-content:center;cursor:pointer;}
+.tpick-add svg{width:20px;height:20px;fill:var(--muted);}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;margin:0 14px 12px;padding:12px;background:var(--card);border-radius:10px;border:1px solid var(--border);}
+.toggle-info .tgl-label{font-size:13px;font-weight:600;color:var(--text);}
+.toggle-info .tgl-sub{font-size:10px;color:var(--muted);margin-top:2px;}
+.toggle{width:38px;height:22px;background:var(--border2);border-radius:11px;position:relative;cursor:pointer;flex-shrink:0;}
+.toggle.on{background:var(--saffron);}
+.toggle::after{content:'';position:absolute;width:16px;height:16px;background:white;border-radius:50%;top:3px;left:3px;transition:left 0.2s;}
+.toggle.on::after{left:19px;}
+.visibility-row{display:flex;gap:8px;margin:0 14px 12px;}
+.vis-opt{flex:1;padding:9px 0;border-radius:10px;font-size:11px;font-weight:700;text-align:center;cursor:pointer;border:1px solid var(--border);color:var(--muted);font-family:var(--font);}
+.vis-opt.on{background:rgba(255,153,51,0.12);border-color:var(--saffron);color:var(--saffron);}
+.progress-upload{margin:14px;background:var(--card);border-radius:14px;padding:14px;border:1px solid var(--border);}
+.pu-top{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+.pu-thumb{width:52px;height:36px;border-radius:6px;background:linear-gradient(135deg,#1a2a00,#0a1528);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.pu-thumb svg{width:14px;height:14px;fill:var(--saffron);}
+.pu-name{font-size:12px;font-weight:700;color:var(--text);flex:1;}
+.pu-size{font-size:10px;color:var(--muted);}
+.pu-bar{height:4px;background:var(--border);border-radius:2px;margin-bottom:6px;}
+.pu-fill{height:100%;border-radius:2px;background:linear-gradient(to right,var(--saffron),var(--green));}
+.pu-meta{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);}
+.tag-row{display:flex;flex-wrap:wrap;gap:6px;margin:0 14px 12px;}
+.tag-chip{background:rgba(255,153,51,0.12);border:1px solid rgba(255,153,51,0.3);color:var(--saffron);font-size:11px;font-weight:600;padding:4px 10px;border-radius:20px;display:flex;align-items:center;gap:4px;}
+.tag-chip span{font-size:12px;color:rgba(255,153,51,0.6);}
+.tag-add{background:var(--card);border:1px dashed var(--border2);color:var(--muted);font-size:11px;font-weight:600;padding:4px 10px;border-radius:20px;cursor:pointer;}
+.cat-select{margin:0 14px 12px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;}
+.cat-select span{font-size:13px;color:var(--text2);}
+.cat-select svg{width:16px;height:16px;fill:var(--muted);}
+.steps-bar{display:flex;align-items:center;margin:10px 14px 14px;gap:0;}
+.step-dot{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;font-family:var(--font);flex-shrink:0;}
+.step-dot.done{background:var(--green);color:white;}
+.step-dot.active{background:var(--saffron);color:white;}
+.step-dot.todo{background:var(--border);color:var(--muted);}
+.step-line{flex:1;height:2px;}
+.step-line.done{background:var(--green);}
+.step-line.todo{background:var(--border);}
+</style>
+
+<div>
+<div class="section-label">Screen 7 – Upload (Choose & Type) &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Screen 8 – Upload (Details & Publish)</div>
+<div class="phone-row">
+
+<!-- PHONE 7: UPLOAD STEP 1 -->
+<div class="phone">
+  <div class="tribar"></div>
+  <div class="statusbar"><span>9:41</span><span style="color:#FF9933;">●●●</span></div>
+  <div class="hdr">
+    <svg viewBox="0 0 24 24" style="width:20px;height:20px;fill:var(--text2);"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+    <div class="logo-text" style="font-size:16px;flex:1;text-align:center;">Upload</div>
+    <div style="width:20px;"></div>
+  </div>
+
+  <div class="scroll">
+    <!-- Steps -->
+    <div class="steps-bar">
+      <div class="step-dot active">1</div>
+      <div class="step-line todo"></div>
+      <div class="step-dot todo">2</div>
+      <div class="step-line todo"></div>
+      <div class="step-dot todo">3</div>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin:-8px 14px 14px;padding:0 6px;">
+      <span style="font-size:10px;color:var(--saffron);font-weight:700;">Choose</span>
+      <span style="font-size:10px;color:var(--muted);font-weight:600;">Details</span>
+      <span style="font-size:10px;color:var(--muted);font-weight:600;">Publish</span>
+    </div>
+
+    <!-- Upload Zone -->
+    <div class="upload-zone">
+      <div class="upload-icon-wrap">
+        <svg viewBox="0 0 24 24"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg>
+      </div>
+      <div class="upload-title">Select Video to Upload</div>
+      <div class="upload-sub">MP4, MOV, AVI supported<br/>Max size: 10 GB</div>
+      <div style="background:var(--saffron);color:white;padding:8px 22px;border-radius:20px;font-size:13px;font-weight:700;margin-top:4px;">Browse Files</div>
+    </div>
+
+    <!-- OR divider -->
+    <div style="display:flex;align-items:center;gap:10px;margin:0 14px 14px;">
+      <div style="flex:1;height:1px;background:var(--border);"></div>
+      <span style="font-size:11px;color:var(--muted);font-weight:600;">OR</span>
+      <div style="flex:1;height:1px;background:var(--border);"></div>
+    </div>
+
+    <!-- Quick access buttons -->
+    <div class="upload-btn-row" style="margin-bottom:14px;">
+      <div class="ubtn ubtn-secondary">
+        <svg viewBox="0 0 24 24"><path d="M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z"/></svg>
+        Camera Roll
+      </div>
+      <div class="ubtn ubtn-secondary">
+        <svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>
+        Record Now
+      </div>
+    </div>
+
+    <!-- Upload Type -->
+    <div class="sec-ttl" style="padding:0 14px 10px;">What are you uploading?</div>
+    <div class="upload-type-grid">
+      <div class="utype-card active">
+        <div class="utype-icon" style="background:rgba(255,153,51,0.15);"><svg viewBox="0 0 24 24" style="fill:var(--saffron);"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg></div>
+        <div class="utype-label">Regular Video</div>
+        <div class="utype-desc">Long-form content, tutorials, vlogs</div>
+      </div>
+      <div class="utype-card">
+        <div class="utype-icon" style="background:rgba(19,136,8,0.15);"><svg viewBox="0 0 24 24" style="fill:var(--green);"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-8 12.5v-9l6 4.5-6 4.5z"/></svg></div>
+        <div class="utype-label">Short</div>
+        <div class="utype-desc">Vertical, under 60 seconds</div>
+      </div>
+      <div class="utype-card">
+        <div class="utype-icon" style="background:rgba(10,27,92,0.4);"><svg viewBox="0 0 24 24" style="fill:#6699ff;"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg></div>
+        <div class="utype-label">Go Live</div>
+        <div class="utype-desc">Stream live to your audience</div>
+      </div>
+      <div class="utype-card">
+        <div class="utype-icon" style="background:rgba(229,57,53,0.15);"><svg viewBox="0 0 24 24" style="fill:#e53935;"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg></div>
+        <div class="utype-label">Post / Blog</div>
+        <div class="utype-desc">Text post, article, update</div>
+      </div>
+    </div>
+
+    <!-- Recent uploads -->
+    <div class="sec-ttl" style="padding:14px 14px 10px;">Your Recent Uploads</div>
+    <div class="vlist" style="padding-bottom:80px;">
+      <div class="vcard">
+        <div class="cthumb thumb-t2"><div class="thumb-pattern"></div><div class="cplay"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div><div class="cdur">8:32</div></div>
+        <div class="cinfo">
+          <div class="ctitle">My First Vlog – Trip to Goa 🌊</div>
+          <div class="cchan" style="display:flex;align-items:center;gap:5px;"><span style="background:var(--green);color:white;font-size:9px;padding:1px 5px;border-radius:3px;font-weight:700;">PUBLIC</span> 3 days ago</div>
+          <div class="cviews">1.2K views • 48 likes</div>
+        </div>
+      </div>
+      <div class="vcard">
+        <div class="cthumb thumb-t4"><div class="thumb-pattern"></div><div class="cplay"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div><div class="cdur">0:45</div></div>
+        <div class="cinfo">
+          <div class="ctitle">Sunset at Marine Drive #Shorts</div>
+          <div class="cchan" style="display:flex;align-items:center;gap:5px;"><span style="background:var(--green);color:white;font-size:9px;padding:1px 5px;border-radius:3px;font-weight:700;">PUBLIC</span> 1 week ago</div>
+          <div class="cviews">8.4K views • 320 likes</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bnav">
+    <div class="nitem"><svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span>Home</span></div>
+    <div class="nitem"><svg viewBox="0 0 24 24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-8 12.5v-9l6 4.5-6 4.5z"/></svg><span>Shorts</span></div>
+    <div class="nitem on" style="position:relative;">
+      <div style="position:absolute;top:-8px;width:38px;height:38px;background:var(--saffron);border-radius:50%;display:flex;align-items:center;justify-content:center;border:3px solid #111;">
+        <svg viewBox="0 0 24 24" style="width:20px;height:20px;fill:white;"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+      </div>
+      <span style="margin-top:18px;color:var(--saffron);">Upload</span>
+    </div>
+    <div class="nitem"><svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg><span>Library</span></div>
+    <div class="nitem"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/></svg><span>Profile</span></div>
+  </div>
+</div>
+
+<!-- PHONE 8: UPLOAD DETAILS + PUBLISH -->
+<div class="phone">
+  <div class="tribar"></div>
+  <div class="statusbar"><span>9:41</span><span style="color:#FF9933;">●●●</span></div>
+  <div class="hdr">
+    <svg viewBox="0 0 24 24" style="width:20px;height:20px;fill:var(--text2);"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+    <div class="logo-text" style="font-size:16px;flex:1;text-align:center;">Video Details</div>
+    <span style="font-size:12px;color:var(--saffron);font-weight:700;">Save Draft</span>
+  </div>
+
+  <div class="scroll" style="height:590px;">
+    <!-- Steps -->
+    <div class="steps-bar">
+      <div class="step-dot done">✓</div>
+      <div class="step-line done"></div>
+      <div class="step-dot active">2</div>
+      <div class="step-line todo"></div>
+      <div class="step-dot todo">3</div>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin:-8px 14px 14px;padding:0 6px;">
+      <span style="font-size:10px;color:var(--green);font-weight:700;">✓ Choose</span>
+      <span style="font-size:10px;color:var(--saffron);font-weight:700;">Details</span>
+      <span style="font-size:10px;color:var(--muted);font-weight:600;">Publish</span>
+    </div>
+
+    <!-- Upload progress -->
+    <div class="progress-upload">
+      <div class="pu-top">
+        <div class="pu-thumb"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>
+        <div style="flex:1;">
+          <div class="pu-name">my_goa_vlog_final.mp4</div>
+          <div class="pu-size">842 MB • HD 1080p</div>
+        </div>
+        <div style="width:32px;height:32px;border-radius:50%;background:rgba(19,136,8,0.15);display:flex;align-items:center;justify-content:center;">
+          <svg viewBox="0 0 24 24" style="width:16px;height:16px;fill:var(--green);"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"/></svg>
+        </div>
+      </div>
+      <div class="pu-bar"><div class="pu-fill" style="width:100%;"></div></div>
+      <div class="pu-meta"><span style="color:var(--green);font-weight:700;">Upload complete ✓</span><span>842 MB / 842 MB</span></div>
+    </div>
+
+    <!-- Thumbnail Picker -->
+    <div class="form-group">
+      <div class="form-label">THUMBNAIL</div>
+      <div class="thumb-picker">
+        <div class="tpick active thumb-t1"><div class="thumb-pattern" style="opacity:0.15;"></div><div style="position:absolute;bottom:3px;left:3px;background:var(--saffron);font-size:8px;padding:1px 4px;border-radius:3px;color:white;font-weight:700;">AUTO</div></div>
+        <div class="tpick thumb-t3"><div class="thumb-pattern" style="opacity:0.1;"></div></div>
+        <div class="tpick thumb-t5"><div class="thumb-pattern" style="opacity:0.1;"></div></div>
+        <div class="tpick-add">
+          <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- Title -->
+    <div class="form-group">
+      <div class="form-label">TITLE <span style="color:var(--saffron);">*</span></div>
+      <div class="form-input" style="color:var(--text);">My First Vlog – Trip to Goa 🌊</div>
+    </div>
+
+    <!-- Description -->
+    <div class="form-group">
+      <div class="form-label">DESCRIPTION</div>
+      <div class="form-textarea" style="display:flex;align-items:flex-start;padding-top:10px;color:var(--text2);">Amazing trip to Goa with friends! We visited Baga Beach, Dudhsagar Falls and...</div>
+    </div>
+
+    <!-- Category -->
+    <div class="form-group">
+      <div class="form-label">CATEGORY</div>
+      <div class="cat-select">
+        <span>Travel & Vlog</span>
+        <svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
+      </div>
+    </div>
+
+    <!-- Tags -->
+    <div class="form-group">
+      <div class="form-label">TAGS</div>
+      <div class="tag-row" style="margin:0 0 0;">
+        <div class="tag-chip">Goa <span>×</span></div>
+        <div class="tag-chip">Travel <span>×</span></div>
+        <div class="tag-chip">Vlog <span>×</span></div>
+        <div class="tag-chip">India <span>×</span></div>
+        <div class="tag-add">+ Add tag</div>
+      </div>
+    </div>
+
+    <!-- Language -->
+    <div class="form-group" style="margin-top:12px;">
+      <div class="form-label">VIDEO LANGUAGE</div>
+      <div class="cat-select">
+        <span>Hindi + English (Hinglish)</span>
+        <svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
+      </div>
+    </div>
+
+    <!-- Visibility -->
+    <div class="form-group">
+      <div class="form-label">VISIBILITY</div>
+      <div class="visibility-row" style="margin:0;">
+        <div class="vis-opt on">Public</div>
+        <div class="vis-opt">Unlisted</div>
+        <div class="vis-opt">Private</div>
+        <div class="vis-opt">Schedule</div>
+      </div>
+    </div>
+
+    <!-- Toggles -->
+    <div class="toggle-row" style="margin-top:12px;">
+      <div class="toggle-info"><div class="tgl-label">Comments</div><div class="tgl-sub">Allow viewers to comment</div></div>
+      <div class="toggle on"></div>
+    </div>
+    <div class="toggle-row">
+      <div class="toggle-info"><div class="tgl-label">Age Restriction</div><div class="tgl-sub">18+ content only</div></div>
+      <div class="toggle"></div>
+    </div>
+    <div class="toggle-row">
+      <div class="toggle-info"><div class="tgl-label">Made for Kids</div><div class="tgl-sub">Family-friendly content</div></div>
+      <div class="toggle"></div>
+    </div>
+
+    <!-- Monetization banner -->
+    <div style="margin:12px 14px;background:linear-gradient(135deg,rgba(255,153,51,0.12),rgba(10,27,92,0.2));border:1px solid rgba(255,153,51,0.3);border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px;">
+      <div style="width:36px;height:36px;background:rgba(255,153,51,0.2);border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+        <svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:var(--saffron);"><path d="M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z"/></svg>
+      </div>
+      <div>
+        <div style="font-size:12px;font-weight:700;color:var(--saffron);">Enable Monetization</div>
+        <div style="font-size:10px;color:var(--muted);">Earn from ads on this video</div>
+      </div>
+      <div class="toggle on" style="flex-shrink:0;"></div>
+    </div>
+
+    <!-- Publish button -->
+    <div style="padding:8px 14px 30px;display:flex;flex-direction:column;gap:10px;">
+      <div class="ubtn ubtn-primary" style="padding:14px 0;border-radius:14px;font-size:14px;gap:8px;">
+        <svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:white;"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg>
+        Publish Video
+      </div>
+      <div style="display:flex;gap:10px;">
+        <div class="ubtn ubtn-secondary" style="padding:10px 0;border-radius:12px;font-size:12px;gap:6px;">
+          <svg viewBox="0 0 24 24" style="width:14px;height:14px;fill:var(--text2);"><path d="M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z"/></svg>
+          Schedule
+        </div>
+        <div class="ubtn ubtn-secondary" style="padding:10px 0;border-radius:12px;font-size:12px;gap:6px;">
+          <svg viewBox="0 0 24 24" style="width:14px;height:14px;fill:var(--text2);"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+          Discard
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div></div>
+
+</body>
+</html>
+

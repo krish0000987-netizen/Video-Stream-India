@@ -1,0 +1,393 @@
+# 🇮🇳 India Video Player — Master Plan
+
+> **App Name:** India Video Player  
+> **Type:** YouTube-style Indian content streaming platform  
+> **Platform:** Android + iOS (React Native + Expo)  
+> **Backend:** Firebase (Auth · Firestore · Storage · Cloud Messaging)
+
+---
+
+## 🎨 Brand Identity
+
+| Token | Value |
+|---|---|
+| Primary Accent | Saffron `#FF9933` |
+| Secondary Accent | Green `#138808` |
+| Support | Navy `#0A1B5C` |
+| Background | Dark `#07090F` |
+| Font | **Baloo 2** (Google Fonts) |
+| Tagline | *"Made with 🇮🇳 in India"* |
+
+---
+
+## 📁 Enhanced Folder Structure
+
+```
+IndiaVideoPlayer/
+├── App.js
+├── app.json                        ← deep link scheme, splash, icon
+├── package.json
+├── .env                            ← Firebase keys (gitignored)
+├── assets/
+│   ├── logo.png
+│   ├── splash.png
+│   └── icon.png
+└── src/
+    ├── config/
+    │   └── firebase.js
+    ├── store/                      ← Zustand global state
+    │   ├── useAuthStore.js
+    │   ├── useVideoStore.js
+    │   └── usePlayerStore.js
+    ├── services/
+    │   ├── authService.js
+    │   ├── videoService.js
+    │   ├── commentService.js
+    │   ├── subscriptionService.js
+    │   ├── notificationService.js
+    │   └── storageService.js
+    ├── hooks/
+    │   ├── useDebounce.js          ← 500ms search debounce
+    │   ├── useInfiniteScroll.js    ← Firestore cursor pagination
+    │   └── useVideoPlayer.js       ← expo-av play/pause/seek
+    ├── navigation/
+    │   └── AppNavigator.js
+    ├── screens/
+    │   ├── HomeScreen.js
+    │   ├── PlayerScreen.js
+    │   ├── ShortsScreen.js
+    │   ├── SearchScreen.js
+    │   ├── LibraryScreen.js
+    │   ├── UploadScreen.js
+    │   ├── ProfileScreen.js
+    │   ├── EditProfileScreen.js    ← NEW
+    │   ├── ChannelScreen.js        ← NEW
+    │   ├── NotificationsScreen.js  ← NEW
+    │   ├── LoginScreen.js
+    │   └── RegisterScreen.js
+    ├── components/
+    │   ├── layout/
+    │   │   ├── Header.js
+    │   │   ├── BottomNav.js
+    │   │   └── TricolorBar.js      ← Reusable saffron/white/green bar
+    │   ├── video/
+    │   │   ├── VideoCard.js
+    │   │   ├── VideoCardMini.js    ← Up Next / sidebar
+    │   │   ├── VideoPlayer.js
+    │   │   ├── SeekBar.js          ← Saffron seek slider
+    │   │   └── ShortCard.js
+    │   ├── ui/
+    │   │   ├── CategoryPills.js
+    │   │   ├── Button.js
+    │   │   ├── Avatar.js
+    │   │   ├── Badge.js            ← LIVE / duration
+    │   │   ├── EmptyState.js
+    │   │   ├── LoadingSpinner.js
+    │   │   └── UploadProgress.js
+    │   └── comments/
+    │       ├── CommentInput.js
+    │       └── CommentItem.js
+    ├── theme/
+    │   ├── colors.js
+    │   ├── typography.js
+    │   └── spacing.js
+    └── utils/
+        ├── formatTime.js           ← "2 days ago", "1:23:45"
+        ├── formatViews.js          ← 1200000 → "1.2M views"
+        ├── validateForm.js
+        └── generateThumbnail.js
+```
+
+---
+
+## ⚙️ Tech Stack
+
+### Core
+| Library | Purpose |
+|---|---|
+| `react-native` + `expo` | Cross-platform framework |
+| `expo-av` | Video/audio playback |
+| `expo-image-picker` | Gallery picker |
+| `expo-document-picker` | File picker |
+| `expo-notifications` | Push notifications |
+| `expo-linking` | Deep links |
+| `expo-camera` | In-app recording |
+
+### Navigation
+`@react-navigation/native` · `@react-navigation/bottom-tabs` · `@react-navigation/stack`
+
+### Backend
+`firebase` (Auth + Firestore + Storage + Cloud Messaging)
+
+### State
+`zustand` — lightweight global state (replaces Redux/Context)
+
+### UI
+| Library | Purpose |
+|---|---|
+| `react-native-paper` | Material components |
+| `react-native-vector-icons` | Icons |
+| `@expo-google-fonts/baloo-2` | Brand font |
+| `react-native-fast-image` | Cached images |
+| `react-native-gesture-handler` | Shorts swipe |
+| `react-native-reanimated` | Smooth animations |
+| `lottie-react-native` | Micro-animations |
+| `react-native-progress` | Upload bar |
+
+### Utilities
+`dayjs` · `react-native-toast-message` · `@react-native-async-storage/async-storage` · `axios`
+
+---
+
+## 🔥 Firebase Architecture
+
+### Firestore Collections
+
+```
+users/{userId}
+  name, email, avatar, bio, subscribers, fcmToken, createdAt
+
+videos/{videoId}
+  title, description, category, tags[], language
+  videoUrl, thumbnailUrl, uploadedBy, uploaderName, uploaderAvatar
+  views, likes, dislikes, comments, duration
+  isPublic, isShort, isLive, visibility, createdAt
+
+comments/{commentId}
+  videoId, userId, userName, userAvatar, text, likes, createdAt
+
+subscriptions/{subId}
+  subscriberId, channelId, createdAt
+
+savedVideos/{savedId}
+  userId, videoId, videoData{}, savedAt
+
+watchHistory/{userId}/videos/{videoId}
+  title, thumbnailUrl, uploadedBy, watchedAt, progress
+
+notifications/{notifId}
+  toUserId, fromUserId, fromUserName, type, videoId, message, isRead, createdAt
+```
+
+### Firestore Security Rules (summary)
+
+```js
+// users: read=all, write=own
+// videos: read=all, create=auth, update/delete=owner
+// comments: read=all, create=auth, delete=own
+// subscriptions/savedVideos/watchHistory: auth + own userId
+// notifications: read/update=recipient, create=auth
+```
+
+### Storage Rules (summary)
+```
+videos/{userId}/**  → read=all, write=own (<500MB)
+thumbnails/{userId}/** → read=all, write=own (<5MB)
+avatars/{userId}/**  → read=all, write=own (<2MB)
+```
+
+---
+
+## 📱 Screens
+
+### Screen 1 — HomeScreen
+- Header: Logo · Search · Bell (badge) · Avatar
+- Tricolor bar (3px) below header
+- Category pills: All · Bollywood · Cricket · News · Comedy · Music · Food · Devotional
+- Featured hero card (16:9) with LIVE badge / duration
+- "Trending Now 🔥" section + "See All"
+- `FlatList` of `<VideoCard>`, **pull-to-refresh**, **infinite scroll**
+
+### Screen 2 — PlayerScreen
+- Full-width `expo-av` custom player (play/pause · rewind 10s · forward 10s · saffron seek bar · quality · fullscreen)
+- Title, views, date
+- Channel row: avatar · name · subscribers · Subscribe toggle
+- Actions: 👍 Like · 👎 Dislike · 📤 Share · 🔖 Save · 🚩 Report
+- Comments (real-time `onSnapshot`)
+- "Up Next" videos
+- **Auto-increment views + save watch history** on open
+
+### Screen 3 — ShortsScreen
+- Full-screen vertical `FlatList` (`pagingEnabled`)
+- Swipe up/down navigation
+- Right buttons: ❤️ · 💬 · ↗️ · ⋮
+- Bottom overlay: channel · Follow · title · hashtags · progress bar
+- Auto-play on visible, pause on swipe (`useIsFocused`)
+
+### Screen 4 — SearchScreen
+- Saffron-border input + 🎤 voice search
+- Filter tabs: Videos · Channels · Live · Shorts
+- "Trending in India 🔥"
+- "Recent Searches" (AsyncStorage, deletable)
+- Real-time Firestore search, debounced 500ms
+
+### Screen 5 — LibraryScreen
+- Tabs: **Watch History** · **Saved** · **Downloads**
+- History grouped: Today / Yesterday / This Week
+- Saved: 2-column grid
+- Downloads: offline list
+- Long-press → delete
+
+### Screen 6 — UploadScreen (3-step wizard)
+**Step 1:** Choose file · Camera Roll · Record · Type selector  
+**Step 2:** Progress bar · Thumbnail picker · Title · Description · Category · Tags · Language · Visibility  
+**Step 3:** Toggles (Comments / Age restriction / Kids / Monetization) · **Publish** · Schedule · Discard
+
+### Screen 7 — ProfileScreen
+- Hero: Avatar · Name · Email · Edit button
+- Stats: Videos Watched · Subscriptions · Saved
+- My Videos grid
+- Menu: Edit Profile · Notifications · Language · Privacy · Sign Out (red)
+- Footer: "v1.0.0 · Made with 🇮🇳 in India"
+
+### Screen 8 — LoginScreen
+Email · Password (show/hide) · **Login** · Forgot Password · **Continue with Google** · Register link
+
+### Screen 9 — RegisterScreen
+Name · Email · Password · Confirm · Terms checkbox · **Create Account** · Login link
+
+### Screen 10 — ChannelScreen *(NEW)*
+Banner + Avatar · Name · Bio · Subscribers · Subscribe toggle  
+Tabs: Videos · Shorts · About
+
+### Screen 11 — NotificationsScreen *(NEW)*
+Real-time list (`onSnapshot`) · Unread dot · Mark all read · Grouped by date
+
+### Screen 12 — EditProfileScreen *(NEW)*
+Tap avatar to pick image · Name · Bio · **Save**
+
+---
+
+## 🧭 Navigation
+
+```
+AppNavigator (Stack)
+├── AuthStack (if !loggedIn)
+│   ├── LoginScreen
+│   └── RegisterScreen
+└── MainApp (if loggedIn)
+    ├── BottomTabNavigator
+    │   ├── Home → HomeScreen
+    │   ├── Shorts → ShortsScreen
+    │   ├── + Upload → UploadScreen  ← center FAB
+    │   ├── Library → LibraryScreen
+    │   └── Profile → ProfileScreen
+    └── Stack (modal/push):
+        PlayerScreen · SearchScreen · ChannelScreen
+        NotificationsScreen · EditProfileScreen
+```
+
+**Deep Link Scheme:** `indiavideoplayer://video/:videoId` (configured in `app.json`)
+
+---
+
+## 🎨 Theme
+
+```js
+// colors.js
+export const colors = {
+  saffron:'#FF9933', saffronDark:'#E07800',
+  green:'#138808',  greenDark:'#0D5E06',
+  navy:'#0A1B5C',   navyDark:'#06113D',
+  bgPrimary:'#07090F',  bgSecondary:'#0D1120',
+  bgCard:'#131D30',     bgCard2:'#182238',
+  textPrimary:'#EEF2FF',textSecondary:'#A8B8D8',
+  textMuted:'#506080',  border:'#1E2D4A',
+  live:'#E53935',        verified:'#138808',
+  overlay:'rgba(0,0,0,0.6)',
+};
+```
+
+---
+
+## ⚡ Performance Strategy
+
+| Strategy | Implementation |
+|---|---|
+| Image caching | `react-native-fast-image` |
+| Pagination | Firestore `.startAfter(lastDoc)` |
+| Search | 500ms `useDebounce` hook |
+| FlatList | `removeClippedSubviews`, `maxToRenderPerBatch=5` |
+| State | Zustand (prevents Context re-render cascades) |
+| Video autoplay | Only when item ≥ 50% visible |
+
+---
+
+## 🔔 Push Notifications Flow
+
+1. Login → request permission → save `fcmToken` to Firestore
+2. Upload → notify all subscribers
+3. Comment → notify video uploader
+4. Subscribe → notify channel owner
+5. Tap notification → deep link to screen
+
+---
+
+## 🔐 Coding Rules
+
+1. Functional components + Hooks **only**
+2. `async/await` + `try/catch` on **every** Firebase call
+3. All colors from `colors.js` — no hardcoded hex
+4. All text uses **Baloo 2** font
+5. Every button has `loading` + `disabled` state
+6. Show `<LoadingSpinner>` on every data fetch
+7. Show toast on every error
+8. Comments via `onSnapshot` (real-time)
+9. Views auto-increment when `PlayerScreen` mounts
+10. Search debounced at **500ms**
+11. Watch history saved on **pause** and **unmount**
+12. Upload shows real-time % from `uploadBytesResumable`
+
+---
+
+## 🚀 Phased Build Order
+
+### Phase 1 — Foundation (files 1–6)
+`package.json` · `.env` · `colors.js` · `typography.js` · `spacing.js` · `firebase.js`
+
+### Phase 2 — State + Services (7–15)
+Auth/Video/Comment/Subscription/Notification/Storage services + Zustand stores
+
+### Phase 3 — Hooks + Utils (16–21)
+`useDebounce` · `useInfiniteScroll` · `useVideoPlayer` · format utils · validators
+
+### Phase 4 — Navigation (22)
+`AppNavigator.js`
+
+### Phase 5 — Components (23–39)
+TricolorBar · Header · BottomNav · Button · Avatar · Badge · CategoryPills · Spinner · EmptyState · UploadProgress · SeekBar · VideoPlayer · VideoCard · VideoCardMini · ShortCard · CommentInput · CommentItem
+
+### Phase 6 — Auth Screens (40–41)
+LoginScreen · RegisterScreen
+
+### Phase 7 — Main Screens (42–52)
+Home · Player · Shorts · Search · Library · Upload · Profile · Channel · Notifications · EditProfile
+
+### Phase 8 — Final Config (53–55)
+`App.js` · `app.json` · Firebase Console: Security Rules + FCM
+
+---
+
+## ✅ Feature Checklist
+
+- [ ] Email + Google login
+- [ ] Video upload with real-time progress %
+- [ ] Real-time feed with infinite scroll
+- [ ] Category pills filter
+- [ ] Search (debounced, multi-field)
+- [ ] Like / Dislike
+- [ ] Real-time comments
+- [ ] Subscribe / Unsubscribe
+- [ ] Shorts swipe experience
+- [ ] Save to Library
+- [ ] Watch History (grouped by date + resume position)
+- [ ] Push notifications
+- [ ] Deep linking
+- [ ] Channel public page
+- [ ] Notifications screen
+- [ ] Profile edit (name + avatar)
+- [ ] Dark theme + Tricolor accents
+- [ ] Baloo 2 font throughout
+- [ ] Firestore + Storage security rules
+- [ ] FlatList performance tuning
+- [ ] Error toasts + loading states on all screens
