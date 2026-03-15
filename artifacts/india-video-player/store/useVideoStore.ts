@@ -120,47 +120,69 @@ export const useVideoStore = create<VideoState>((set, get) => ({
   },
 
   toggleLike: (videoId: string) => {
-    const { likedVideos, dislikedVideos, videos } = get();
+    const { likedVideos, dislikedVideos, videos, userVideos } = get();
     let updatedLiked: string[];
     let updatedDisliked = dislikedVideos;
     const updatedVideos = [...videos];
+    const updatedUserVideos = [...userVideos];
+
+    const updateLikes = (arr: VideoData[], delta: number) => {
+      const v = arr.find(v => v.id === videoId);
+      if (v) v.likes += delta;
+    };
+    const updateDislikes = (arr: VideoData[], delta: number) => {
+      const v = arr.find(v => v.id === videoId);
+      if (v) v.dislikes += delta;
+    };
 
     if (likedVideos.includes(videoId)) {
       updatedLiked = likedVideos.filter(id => id !== videoId);
-      const v = updatedVideos.find(v => v.id === videoId);
-      if (v) v.likes -= 1;
+      updateLikes(updatedVideos, -1);
+      updateLikes(updatedUserVideos, -1);
     } else {
       updatedLiked = [...likedVideos, videoId];
-      const v = updatedVideos.find(v => v.id === videoId);
-      if (v) v.likes += 1;
+      updateLikes(updatedVideos, 1);
+      updateLikes(updatedUserVideos, 1);
       if (dislikedVideos.includes(videoId)) {
         updatedDisliked = dislikedVideos.filter(id => id !== videoId);
-        if (v) v.dislikes -= 1;
+        updateDislikes(updatedVideos, -1);
+        updateDislikes(updatedUserVideos, -1);
       }
     }
-    set({ likedVideos: updatedLiked, dislikedVideos: updatedDisliked, videos: updatedVideos });
+    set({ likedVideos: updatedLiked, dislikedVideos: updatedDisliked, videos: updatedVideos, userVideos: updatedUserVideos });
   },
 
   toggleDislike: (videoId: string) => {
-    const { dislikedVideos, likedVideos, videos } = get();
+    const { dislikedVideos, likedVideos, videos, userVideos } = get();
     let updatedDisliked: string[];
     let updatedLiked = likedVideos;
     const updatedVideos = [...videos];
+    const updatedUserVideos = [...userVideos];
+
+    const updateLikes = (arr: VideoData[], delta: number) => {
+      const v = arr.find(v => v.id === videoId);
+      if (v) v.likes += delta;
+    };
+    const updateDislikes = (arr: VideoData[], delta: number) => {
+      const v = arr.find(v => v.id === videoId);
+      if (v) v.dislikes += delta;
+    };
 
     if (dislikedVideos.includes(videoId)) {
       updatedDisliked = dislikedVideos.filter(id => id !== videoId);
-      const v = updatedVideos.find(v => v.id === videoId);
-      if (v) v.dislikes -= 1;
+      updateDislikes(updatedVideos, -1);
+      updateDislikes(updatedUserVideos, -1);
     } else {
       updatedDisliked = [...dislikedVideos, videoId];
-      const v = updatedVideos.find(v => v.id === videoId);
-      if (v) v.dislikes += 1;
+      updateDislikes(updatedVideos, 1);
+      updateDislikes(updatedUserVideos, 1);
       if (likedVideos.includes(videoId)) {
         updatedLiked = likedVideos.filter(id => id !== videoId);
-        if (v) v.likes -= 1;
+        updateLikes(updatedVideos, -1);
+        updateLikes(updatedUserVideos, -1);
       }
     }
-    set({ dislikedVideos: updatedDisliked, likedVideos: updatedLiked, videos: updatedVideos });
+    set({ dislikedVideos: updatedDisliked, likedVideos: updatedLiked, videos: updatedVideos, userVideos: updatedUserVideos });
   },
 
   toggleSubscribe: (channelId: string) => {
@@ -188,29 +210,36 @@ export const useVideoStore = create<VideoState>((set, get) => ({
   },
 
   incrementViews: (videoId: string) => {
-    const { videos } = get();
+    const { videos, userVideos } = get();
     const updatedVideos = videos.map(v =>
       v.id === videoId ? { ...v, views: v.views + 1 } : v
     );
-    set({ videos: updatedVideos });
+    const updatedUserVideos = userVideos.map(v =>
+      v.id === videoId ? { ...v, views: v.views + 1 } : v
+    );
+    set({ videos: updatedVideos, userVideos: updatedUserVideos });
   },
 
   addVideo: (video: VideoData) => {
     const { videos, userVideos, shorts } = get();
+    const updatedUserVideos = [video, ...userVideos];
     if (video.isShort) {
-      set({ shorts: [video, ...shorts], userVideos: [video, ...userVideos] });
+      set({ shorts: [video, ...shorts], userVideos: updatedUserVideos });
     } else {
-      set({ videos: [video, ...videos], userVideos: [video, ...userVideos] });
+      set({ videos: [video, ...videos], userVideos: updatedUserVideos });
     }
+    AsyncStorage.setItem('userVideos', JSON.stringify(updatedUserVideos));
   },
 
   deleteUserVideo: (videoId: string) => {
     const { videos, shorts, userVideos } = get();
+    const updatedUserVideos = userVideos.filter(v => v.id !== videoId);
     set({
       videos: videos.filter(v => v.id !== videoId),
       shorts: shorts.filter(v => v.id !== videoId),
-      userVideos: userVideos.filter(v => v.id !== videoId),
+      userVideos: updatedUserVideos,
     });
+    AsyncStorage.setItem('userVideos', JSON.stringify(updatedUserVideos));
   },
 
   createPlaylist: (name: string) => {
@@ -241,19 +270,29 @@ export const useVideoStore = create<VideoState>((set, get) => ({
 
   loadData: async () => {
     try {
-      const [saved, history, recent, subs, watchLater] = await Promise.all([
+      const [saved, history, recent, subs, watchLater, storedUserVideos] = await Promise.all([
         AsyncStorage.getItem('savedVideos'),
         AsyncStorage.getItem('watchHistory'),
         AsyncStorage.getItem('recentSearches'),
         AsyncStorage.getItem('subscribedChannels'),
         AsyncStorage.getItem('watchLaterVideos'),
+        AsyncStorage.getItem('userVideos'),
       ]);
+      const parsedUserVideos: VideoData[] = storedUserVideos ? JSON.parse(storedUserVideos) : [];
+      const { videos, shorts } = get();
+      const existingIds = new Set(videos.map(v => v.id));
+      const existingShortIds = new Set(shorts.map(v => v.id));
+      const newVideos = parsedUserVideos.filter(v => !v.isShort && !existingIds.has(v.id));
+      const newShorts = parsedUserVideos.filter(v => v.isShort && !existingShortIds.has(v.id));
       set({
         savedVideos: saved ? JSON.parse(saved) : [],
         watchHistory: history ? JSON.parse(history) : [],
         recentSearches: recent ? JSON.parse(recent) : [],
         subscribedChannels: subs ? JSON.parse(subs) : [],
         watchLaterVideos: watchLater ? JSON.parse(watchLater) : [],
+        userVideos: parsedUserVideos,
+        videos: [...newVideos, ...videos],
+        shorts: [...newShorts, ...shorts],
       });
     } catch {
       // ignore
@@ -284,9 +323,11 @@ export const useVideoStore = create<VideoState>((set, get) => ({
   },
 
   searchVideos: (query: string) => {
-    const { videos } = get();
+    const { videos, userVideos } = get();
+    const all = [...videos, ...userVideos];
+    const unique = all.filter((v, i, arr) => arr.findIndex(x => x.id === v.id) === i);
     const q = query.toLowerCase();
-    return videos.filter(v =>
+    return unique.filter(v =>
       v.title.toLowerCase().includes(q) ||
       v.category.toLowerCase().includes(q) ||
       v.uploaderName.toLowerCase().includes(q) ||

@@ -1,5 +1,7 @@
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
+import * as VideoThumbnails from 'expo-video-thumbnails';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
 import {
@@ -29,6 +31,9 @@ export default function UploadScreen() {
   const addVideo = useVideoStore((s) => s.addVideo);
   const [step, setStep] = useState<Step>(1);
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
+  const [videoDuration, setVideoDuration] = useState<number>(0);
+  const [thumbnailUri, setThumbnailUri] = useState<string | null>(null);
+  const [customThumbnail, setCustomThumbnail] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
@@ -39,16 +44,59 @@ export default function UploadScreen() {
   const [isUploading, setIsUploading] = useState(false);
   const webTopPad = Platform.OS === 'web' ? 67 : 0;
 
+  const generateThumbnail = async (videoUri: string) => {
+    try {
+      const { uri } = await VideoThumbnails.getThumbnailAsync(videoUri, {
+        time: 1000,
+        quality: 0.7,
+      });
+      setThumbnailUri(uri);
+    } catch {
+      setThumbnailUri(null);
+    }
+  };
+
   const pickVideo = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['videos'],
       quality: 1,
     });
     if (!result.canceled) {
-      setSelectedFile(result.assets[0].uri);
+      const asset = result.assets[0];
+      setSelectedFile(asset.uri);
+      setVideoDuration(asset.duration ? Math.round(asset.duration / 1000) : 0);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      await generateThumbnail(asset.uri);
       setStep(2);
     }
+  };
+
+  const pickThumbnail = async () => {
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      quality: 0.8,
+      allowsEditing: true,
+      aspect: [16, 9],
+    });
+    if (!result.canceled) {
+      setCustomThumbnail(result.assets[0].uri);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    }
+  };
+
+  const useDemoVideo = () => {
+    const demoUrl = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4';
+    setSelectedFile(demoUrl);
+    setVideoDuration(596);
+    setThumbnailUri(null);
+    setStep(2);
+  };
+
+  const getFinalThumbnail = (): string => {
+    if (customThumbnail) return customThumbnail;
+    if (thumbnailUri) return thumbnailUri;
+    const seed = 'user_' + Date.now();
+    return `https://picsum.photos/seed/${seed}/640/360`;
   };
 
   const handlePublish = () => {
@@ -65,8 +113,7 @@ export default function UploadScreen() {
         clearInterval(interval);
         setIsUploading(false);
 
-        const thumbnailSeeds = ['up1', 'up2', 'up3', 'up4', 'up5', 'up6'];
-        const seed = thumbnailSeeds[Math.floor(Math.random() * thumbnailSeeds.length)];
+        const finalThumbnail = getFinalThumbnail();
 
         const newVideo: VideoData = {
           id: 'user_' + Date.now().toString(),
@@ -75,8 +122,8 @@ export default function UploadScreen() {
           category: selectedCategory || 'Education',
           tags: tags.split(',').map(t => t.trim()).filter(Boolean),
           language: 'Hindi',
-          videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
-          thumbnailUrl: `https://picsum.photos/seed/${seed}/640/360`,
+          videoUrl: selectedFile || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+          thumbnailUrl: finalThumbnail,
           uploadedBy: 'currentUser',
           uploaderName: user?.name || 'You',
           uploaderAvatar: user?.avatar || 'U',
@@ -84,7 +131,7 @@ export default function UploadScreen() {
           likes: 0,
           dislikes: 0,
           comments: 0,
-          duration: isShort ? Math.floor(Math.random() * 45) + 15 : Math.floor(Math.random() * 600) + 120,
+          duration: videoDuration || (isShort ? Math.floor(Math.random() * 45) + 15 : Math.floor(Math.random() * 600) + 120),
           isPublic: visibility === 'public',
           isShort,
           isLive: false,
@@ -97,10 +144,13 @@ export default function UploadScreen() {
         Toast.show({ type: 'success', text1: 'Video published!', text2: 'Your video is now live on the home feed' });
         setStep(1);
         setSelectedFile(null);
+        setThumbnailUri(null);
+        setCustomThumbnail(null);
         setTitle('');
         setDescription('');
         setSelectedCategory('');
         setTags('');
+        setVideoDuration(0);
         setTimeout(() => {
           router.replace('/(main)');
         }, 500);
@@ -108,6 +158,8 @@ export default function UploadScreen() {
       setUploadProgress(Math.min(progress, 100));
     }, 300);
   };
+
+  const currentThumbnail = customThumbnail || thumbnailUri;
 
   const renderStep1 = () => (
     <View style={styles.stepContent}>
@@ -147,14 +199,8 @@ export default function UploadScreen() {
         </Pressable>
       </View>
 
-      <Pressable
-        style={styles.skipBtn}
-        onPress={() => {
-          setSelectedFile('mock');
-          setStep(2);
-        }}
-      >
-        <Text style={styles.skipBtnText}>Skip file selection (demo)</Text>
+      <Pressable style={styles.skipBtn} onPress={useDemoVideo}>
+        <Text style={styles.skipBtnText}>Use demo video (Big Buck Bunny)</Text>
       </Pressable>
     </View>
   );
@@ -169,6 +215,70 @@ export default function UploadScreen() {
           <Text style={styles.progressText}>{Math.round(uploadProgress)}% uploaded</Text>
         </View>
       )}
+
+      {selectedFile && selectedFile !== 'mock' && (
+        <View style={styles.previewSection}>
+          <Text style={styles.label}>Video Preview</Text>
+          <View style={styles.videoPreviewWrap}>
+            {currentThumbnail ? (
+              <Image source={{ uri: currentThumbnail }} style={styles.videoPreviewImg} contentFit="cover" />
+            ) : (
+              <View style={styles.videoPreviewPlaceholder}>
+                <Ionicons name="videocam" size={32} color={colors.saffron} />
+                <Text style={styles.previewPlaceholderText}>Video selected</Text>
+              </View>
+            )}
+            <View style={styles.videoPreviewOverlay}>
+              <View style={styles.playIconOverlay}>
+                <Ionicons name="play" size={20} color={colors.white} />
+              </View>
+              {videoDuration > 0 && (
+                <View style={styles.durationBadge}>
+                  <Text style={styles.durationBadgeText}>
+                    {Math.floor(videoDuration / 60)}:{(videoDuration % 60).toString().padStart(2, '0')}
+                  </Text>
+                </View>
+              )}
+            </View>
+          </View>
+        </View>
+      )}
+
+      <View style={styles.thumbnailSection}>
+        <Text style={styles.label}>Thumbnail</Text>
+        <View style={styles.thumbnailRow}>
+          {currentThumbnail ? (
+            <Pressable style={styles.thumbnailPreviewWrap} onPress={pickThumbnail}>
+              <Image source={{ uri: currentThumbnail }} style={styles.thumbnailPreviewImg} contentFit="cover" />
+              <View style={styles.thumbnailEditBadge}>
+                <Ionicons name="pencil" size={12} color={colors.white} />
+              </View>
+            </Pressable>
+          ) : (
+            <View style={styles.thumbnailPlaceholder}>
+              <Ionicons name="image-outline" size={24} color={colors.textMuted} />
+              <Text style={styles.thumbnailPlaceholderText}>Auto-generated</Text>
+            </View>
+          )}
+          <View style={styles.thumbnailActions}>
+            <Pressable style={styles.thumbnailActionBtn} onPress={pickThumbnail}>
+              <Ionicons name="image" size={16} color={colors.saffron} />
+              <Text style={styles.thumbnailActionText}>Custom Thumbnail</Text>
+            </Pressable>
+            {customThumbnail && (
+              <Pressable
+                style={styles.thumbnailActionBtn}
+                onPress={() => setCustomThumbnail(null)}
+              >
+                <Ionicons name="refresh" size={16} color={colors.textMuted} />
+                <Text style={[styles.thumbnailActionText, { color: colors.textMuted }]}>
+                  Use Auto
+                </Text>
+              </Pressable>
+            )}
+          </View>
+        </View>
+      </View>
 
       <View style={styles.formGroup}>
         <Text style={styles.label}>Title *</Text>
@@ -260,7 +370,16 @@ export default function UploadScreen() {
   const renderStep3 = () => (
     <View style={styles.stepContent}>
       <View style={styles.reviewCard}>
-        <Ionicons name="checkmark-circle" size={48} color={colors.green} />
+        {currentThumbnail ? (
+          <View style={styles.reviewThumbWrap}>
+            <Image source={{ uri: currentThumbnail }} style={styles.reviewThumb} contentFit="cover" />
+            <View style={styles.reviewThumbOverlay}>
+              <Ionicons name="play-circle" size={36} color="rgba(255,255,255,0.9)" />
+            </View>
+          </View>
+        ) : (
+          <Ionicons name="checkmark-circle" size={48} color={colors.green} />
+        )}
         <Text style={styles.reviewTitle}>Ready to Publish?</Text>
         <Text style={styles.reviewSubtitle}>
           {title || 'Untitled Video'} {'\u00B7'} {selectedCategory || 'No Category'}
@@ -274,6 +393,14 @@ export default function UploadScreen() {
             <Ionicons name={visibility === 'public' ? 'globe-outline' : 'lock-closed-outline'} size={14} color={colors.saffron} />
             <Text style={styles.reviewTagText}>{visibility === 'public' ? 'Public' : 'Private'}</Text>
           </View>
+          {videoDuration > 0 && (
+            <View style={styles.reviewTag}>
+              <Ionicons name="time-outline" size={14} color={colors.saffron} />
+              <Text style={styles.reviewTagText}>
+                {Math.floor(videoDuration / 60)}:{(videoDuration % 60).toString().padStart(2, '0')}
+              </Text>
+            </View>
+          )}
         </View>
       </View>
 
@@ -437,6 +564,129 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: colors.textMuted,
   },
+  previewSection: {
+    marginBottom: 16,
+  },
+  videoPreviewWrap: {
+    width: '100%',
+    height: 180,
+    borderRadius: 12,
+    overflow: 'hidden',
+    backgroundColor: colors.bgCard,
+    position: 'relative',
+  },
+  videoPreviewImg: {
+    width: '100%',
+    height: '100%',
+  },
+  videoPreviewPlaceholder: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 8,
+  },
+  previewPlaceholderText: {
+    fontFamily: fonts.medium,
+    fontSize: 12,
+    color: colors.textMuted,
+  },
+  videoPreviewOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  playIconOverlay: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  durationBadge: {
+    position: 'absolute',
+    bottom: 8,
+    right: 8,
+    backgroundColor: 'rgba(0,0,0,0.75)',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+  },
+  durationBadgeText: {
+    fontFamily: fonts.semiBold,
+    fontSize: 11,
+    color: colors.white,
+  },
+  thumbnailSection: {
+    marginBottom: 16,
+  },
+  thumbnailRow: {
+    flexDirection: 'row',
+    gap: 12,
+    alignItems: 'flex-start',
+  },
+  thumbnailPreviewWrap: {
+    width: 120,
+    height: 68,
+    borderRadius: 8,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  thumbnailPreviewImg: {
+    width: '100%',
+    height: '100%',
+  },
+  thumbnailEditBadge: {
+    position: 'absolute',
+    bottom: 4,
+    right: 4,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: colors.saffron,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  thumbnailPlaceholder: {
+    width: 120,
+    height: 68,
+    borderRadius: 8,
+    backgroundColor: colors.bgCard,
+    borderWidth: 1,
+    borderColor: colors.border,
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 4,
+  },
+  thumbnailPlaceholderText: {
+    fontFamily: fonts.regular,
+    fontSize: 9,
+    color: colors.textMuted,
+  },
+  thumbnailActions: {
+    flex: 1,
+    gap: 8,
+  },
+  thumbnailActionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    backgroundColor: colors.bgCard,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  thumbnailActionText: {
+    fontFamily: fonts.semiBold,
+    fontSize: 12,
+    color: colors.saffron,
+  },
   progressWrap: {
     marginBottom: 16,
   },
@@ -547,11 +797,34 @@ const styles = StyleSheet.create({
   },
   reviewCard: {
     alignItems: 'center',
-    paddingVertical: 40,
+    paddingVertical: 24,
+    paddingHorizontal: 16,
     borderRadius: 16,
     backgroundColor: colors.bgCard,
     marginBottom: 20,
     gap: 12,
+  },
+  reviewThumbWrap: {
+    width: '100%',
+    height: 160,
+    borderRadius: 10,
+    overflow: 'hidden',
+    position: 'relative',
+    marginBottom: 4,
+  },
+  reviewThumb: {
+    width: '100%',
+    height: '100%',
+  },
+  reviewThumbOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0,0,0,0.2)',
   },
   reviewTitle: {
     fontFamily: fonts.bold,
@@ -567,6 +840,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 12,
     marginTop: 4,
+    flexWrap: 'wrap',
+    justifyContent: 'center',
   },
   reviewTag: {
     flexDirection: 'row',

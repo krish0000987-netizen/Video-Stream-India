@@ -59,6 +59,7 @@
     "@expo-google-fonts/baloo-2": "^0.4.2",
     "dayjs": "^1.11.20",
     "expo-av": "^16.0.8",
+    "expo-video-thumbnails": "~10.0.8",
     "react-native-toast-message": "^2.3.3",
     "zustand": "^5.0.11"
   }

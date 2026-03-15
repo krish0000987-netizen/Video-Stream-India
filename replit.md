@@ -114,13 +114,15 @@ React Native + Expo mobile app — YouTube-style Indian video streaming platform
 
 **Video Player**: Uses `expo-av` `<Video>` component with `ResizeMode.CONTAIN`, `shouldPlay`, real progress tracking via `onPlaybackStatusUpdate`, play/pause overlay, error fallback UI. Searches `[...videos, ...shorts, ...userVideos]` with dedup Map to find video by ID.
 
-**Upload Flow**: Videos saved via `addVideo()` in Zustand store, appear immediately on home feed with random picsum thumbnail. Auto-navigates to home tab after publishing. Supports Video/Short toggle, public/private visibility, demo skip option.
+**Upload Flow**: Videos saved via `addVideo()` in Zustand store, persisted to AsyncStorage, appear immediately on home feed. Uses actual selected video file URI as playback source. Thumbnails auto-generated via `expo-video-thumbnails` from the video, or user can upload a custom thumbnail image. Falls back to picsum placeholder if generation fails. Auto-navigates to home tab after publishing. Supports Video/Short toggle, public/private visibility, demo video option (Big Buck Bunny).
 
 **Channel System**: Users can view their own channel via Profile > "Your Channel" (routes to `/channel/currentUser`). Shows all uploaded videos, manage/upload buttons, about section. Profile also has "Your Studio" link to the analytics dashboard.
 
 **Store Features**: `addVideo`, `deleteUserVideo`, `toggleWatchLater`, `clearHistory`, `createPlaylist`, `addToPlaylist`, `removeFromPlaylist`, `getTrendingVideos`, `getSubscriptionVideos`, `getLiveVideos`, `getVideoById` (searches videos+shorts+userVideos), `getVideosByChannel` (includes userVideos), `userVideos`, `watchLaterVideos`, `playlists`
 
-**Key packages:** zustand, expo-av, dayjs, react-native-toast-message, @expo-google-fonts/baloo-2, expo-haptics, expo-image-picker, expo-image
+**Data Persistence**: User-uploaded videos are persisted to AsyncStorage and restored on app load. Videos are merged into the main `videos`/`shorts` arrays on startup so they appear in feed, search, trending, etc. Likes/views/dislikes are tracked across both sample and user video arrays.
+
+**Key packages:** zustand, expo-av, expo-video-thumbnails, dayjs, react-native-toast-message, @expo-google-fonts/baloo-2, expo-haptics, expo-image-picker, expo-image
 
 **Structure:**
 ```
