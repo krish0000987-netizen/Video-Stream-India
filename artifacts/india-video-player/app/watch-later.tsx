@@ -33,9 +33,12 @@ export default function WatchLaterScreen() {
   const createPlaylist = useVideoStore((s) => s.createPlaylist);
   const videos = useVideoStore((s) => s.videos);
   const shorts = useVideoStore((s) => s.shorts);
+  const userVideos = useVideoStore((s) => s.userVideos);
   const webTopPad = Platform.OS === 'web' ? 67 : 0;
 
-  const allVids = [...videos, ...shorts];
+  const allVidsMap = new Map<string, any>();
+  [...videos, ...shorts, ...userVideos].forEach(v => { if (!allVidsMap.has(v.id)) allVidsMap.set(v.id, v); });
+  const allVids = Array.from(allVidsMap.values());
   const watchLaterList = watchLaterVideos.map(id => allVids.find(v => v.id === id)).filter(Boolean);
   const likedList = likedVideos.map(id => allVids.find(v => v.id === id)).filter(Boolean);
 

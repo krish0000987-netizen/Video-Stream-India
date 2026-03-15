@@ -307,7 +307,9 @@ export const useVideoStore = create<VideoState>((set, get) => ({
 
   getVideoById: (id: string) => {
     const { videos, shorts, userVideos } = get();
-    return [...videos, ...shorts, ...userVideos].find(v => v.id === id);
+    const allMap = new Map<string, VideoData>();
+    [...videos, ...shorts, ...userVideos].forEach(v => { if (!allMap.has(v.id)) allMap.set(v.id, v); });
+    return allMap.get(id);
   },
 
   getCommentsByVideoId: (videoId: string) => {

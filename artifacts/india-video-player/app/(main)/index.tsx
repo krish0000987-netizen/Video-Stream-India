@@ -42,10 +42,13 @@ export default function HomeScreen() {
   const featured = filteredVideos[0];
   const trending = filteredVideos.slice(1);
 
-  const onRefresh = useCallback(() => {
+  const loadData = useVideoStore((s) => s.loadData);
+
+  const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    setTimeout(() => setRefreshing(false), 1000);
-  }, []);
+    await loadData();
+    setRefreshing(false);
+  }, [loadData]);
 
   const webTopPad = Platform.OS === 'web' ? 67 : 0;
 
