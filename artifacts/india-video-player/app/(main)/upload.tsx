@@ -1,5 +1,6 @@
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
+import { router } from 'expo-router';
 import React, { useState } from 'react';
 import {
   Platform,
@@ -15,13 +16,17 @@ import * as Haptics from 'expo-haptics';
 import Toast from 'react-native-toast-message';
 import { colors } from '@/constants/colors';
 import { fonts } from '@/constants/typography';
-import { categories } from '@/constants/data';
+import { categories, type VideoData } from '@/constants/data';
 import { TricolorBar } from '@/components/layout/TricolorBar';
+import { useAuthStore } from '@/store/useAuthStore';
+import { useVideoStore } from '@/store/useVideoStore';
 
 type Step = 1 | 2 | 3;
 
 export default function UploadScreen() {
   const insets = useSafeAreaInsets();
+  const user = useAuthStore((s) => s.user);
+  const addVideo = useVideoStore((s) => s.addVideo);
   const [step, setStep] = useState<Step>(1);
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
   const [title, setTitle] = useState('');
@@ -29,6 +34,7 @@ export default function UploadScreen() {
   const [selectedCategory, setSelectedCategory] = useState('');
   const [tags, setTags] = useState('');
   const [isShort, setIsShort] = useState(false);
+  const [visibility, setVisibility] = useState<'public' | 'private'>('public');
   const [uploadProgress, setUploadProgress] = useState(0);
   const [isUploading, setIsUploading] = useState(false);
   const webTopPad = Platform.OS === 'web' ? 67 : 0;
@@ -58,8 +64,37 @@ export default function UploadScreen() {
         progress = 100;
         clearInterval(interval);
         setIsUploading(false);
+
+        const thumbnailSeeds = ['up1', 'up2', 'up3', 'up4', 'up5', 'up6'];
+        const seed = thumbnailSeeds[Math.floor(Math.random() * thumbnailSeeds.length)];
+
+        const newVideo: VideoData = {
+          id: 'user_' + Date.now().toString(),
+          title: title.trim(),
+          description: description.trim(),
+          category: selectedCategory || 'Education',
+          tags: tags.split(',').map(t => t.trim()).filter(Boolean),
+          language: 'Hindi',
+          videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+          thumbnailUrl: `https://picsum.photos/seed/${seed}/640/360`,
+          uploadedBy: 'currentUser',
+          uploaderName: user?.name || 'You',
+          uploaderAvatar: user?.avatar || 'U',
+          views: 0,
+          likes: 0,
+          dislikes: 0,
+          comments: 0,
+          duration: isShort ? Math.floor(Math.random() * 45) + 15 : Math.floor(Math.random() * 600) + 120,
+          isPublic: visibility === 'public',
+          isShort,
+          isLive: false,
+          createdAt: new Date().toISOString(),
+          subscribers: user?.subscribers || 0,
+        };
+
+        addVideo(newVideo);
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        Toast.show({ type: 'success', text1: 'Video published successfully!' });
+        Toast.show({ type: 'success', text1: 'Video published!', text2: 'Your video is now live on the home feed' });
         setStep(1);
         setSelectedFile(null);
         setTitle('');
@@ -108,6 +143,16 @@ export default function UploadScreen() {
           <Text style={[styles.typeBtnText, isShort && styles.typeBtnTextActive]}>Short</Text>
         </Pressable>
       </View>
+
+      <Pressable
+        style={styles.skipBtn}
+        onPress={() => {
+          setSelectedFile('mock');
+          setStep(2);
+        }}
+      >
+        <Text style={styles.skipBtnText}>Skip file selection (demo)</Text>
+      </Pressable>
     </View>
   );
 
@@ -123,7 +168,7 @@ export default function UploadScreen() {
       )}
 
       <View style={styles.formGroup}>
-        <Text style={styles.label}>Title</Text>
+        <Text style={styles.label}>Title *</Text>
         <TextInput
           style={styles.textInput}
           placeholder="Enter video title"
@@ -132,6 +177,7 @@ export default function UploadScreen() {
           onChangeText={setTitle}
           maxLength={100}
         />
+        <Text style={styles.charCount}>{title.length}/100</Text>
       </View>
 
       <View style={styles.formGroup}>
@@ -176,6 +222,26 @@ export default function UploadScreen() {
         />
       </View>
 
+      <View style={styles.formGroup}>
+        <Text style={styles.label}>Visibility</Text>
+        <View style={styles.typeRow}>
+          <Pressable
+            style={[styles.typeBtn, visibility === 'public' && styles.typeBtnActive]}
+            onPress={() => setVisibility('public')}
+          >
+            <Ionicons name="globe-outline" size={18} color={visibility === 'public' ? colors.saffron : colors.textMuted} />
+            <Text style={[styles.typeBtnText, visibility === 'public' && styles.typeBtnTextActive]}>Public</Text>
+          </Pressable>
+          <Pressable
+            style={[styles.typeBtn, visibility === 'private' && styles.typeBtnActive]}
+            onPress={() => setVisibility('private')}
+          >
+            <Ionicons name="lock-closed-outline" size={18} color={visibility === 'private' ? colors.saffron : colors.textMuted} />
+            <Text style={[styles.typeBtnText, visibility === 'private' && styles.typeBtnTextActive]}>Private</Text>
+          </Pressable>
+        </View>
+      </View>
+
       <View style={styles.buttonRow}>
         <Pressable style={styles.backBtn} onPress={() => setStep(1)}>
           <Text style={styles.backBtnText}>Back</Text>
@@ -196,6 +262,16 @@ export default function UploadScreen() {
         <Text style={styles.reviewSubtitle}>
           {title || 'Untitled Video'} {'\u00B7'} {selectedCategory || 'No Category'}
         </Text>
+        <View style={styles.reviewMeta}>
+          <View style={styles.reviewTag}>
+            <Ionicons name={isShort ? 'phone-portrait-outline' : 'videocam-outline'} size={14} color={colors.saffron} />
+            <Text style={styles.reviewTagText}>{isShort ? 'Short' : 'Video'}</Text>
+          </View>
+          <View style={styles.reviewTag}>
+            <Ionicons name={visibility === 'public' ? 'globe-outline' : 'lock-closed-outline'} size={14} color={colors.saffron} />
+            <Text style={styles.reviewTagText}>{visibility === 'public' ? 'Public' : 'Private'}</Text>
+          </View>
+        </View>
       </View>
 
       <View style={styles.buttonRow}>
@@ -344,6 +420,20 @@ const styles = StyleSheet.create({
   typeBtnTextActive: {
     color: colors.saffron,
   },
+  skipBtn: {
+    alignItems: 'center',
+    paddingVertical: 14,
+    marginTop: 16,
+    borderRadius: 12,
+    backgroundColor: colors.bgCard,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  skipBtnText: {
+    fontFamily: fonts.medium,
+    fontSize: 13,
+    color: colors.textMuted,
+  },
   progressWrap: {
     marginBottom: 16,
   },
@@ -387,6 +477,13 @@ const styles = StyleSheet.create({
   },
   textArea: {
     height: 100,
+  },
+  charCount: {
+    fontFamily: fonts.regular,
+    fontSize: 11,
+    color: colors.textMuted,
+    textAlign: 'right',
+    marginTop: 4,
   },
   categoryGrid: {
     flexDirection: 'row',
@@ -462,6 +559,27 @@ const styles = StyleSheet.create({
     fontFamily: fonts.regular,
     fontSize: 13,
     color: colors.textSecondary,
+  },
+  reviewMeta: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 4,
+  },
+  reviewTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255,153,51,0.1)',
+    borderWidth: 1,
+    borderColor: colors.saffron,
+  },
+  reviewTagText: {
+    fontFamily: fonts.semiBold,
+    fontSize: 11,
+    color: colors.saffron,
   },
   publishBtn: {
     flex: 1,

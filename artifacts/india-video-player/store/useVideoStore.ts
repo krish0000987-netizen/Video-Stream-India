@@ -5,7 +5,9 @@ import { sampleComments, sampleShorts, sampleVideos, type CommentData, type Vide
 interface VideoState {
   videos: VideoData[];
   shorts: VideoData[];
+  userVideos: VideoData[];
   savedVideos: string[];
+  watchLaterVideos: string[];
   watchHistory: string[];
   likedVideos: string[];
   dislikedVideos: string[];
@@ -14,6 +16,7 @@ interface VideoState {
   selectedCategory: string;
   searchQuery: string;
   recentSearches: string[];
+  playlists: { id: string; name: string; videoIds: string[] }[];
 
   setCategory: (category: string) => void;
   setSearchQuery: (query: string) => void;
@@ -21,24 +24,36 @@ interface VideoState {
   clearRecentSearches: () => void;
   removeRecentSearch: (query: string) => void;
   toggleSave: (videoId: string) => void;
+  toggleWatchLater: (videoId: string) => void;
   addToHistory: (videoId: string) => void;
+  clearHistory: () => void;
   toggleLike: (videoId: string) => void;
   toggleDislike: (videoId: string) => void;
   toggleSubscribe: (channelId: string) => void;
   addComment: (videoId: string, text: string, userName: string) => void;
   incrementViews: (videoId: string) => void;
+  addVideo: (video: VideoData) => void;
+  deleteUserVideo: (videoId: string) => void;
+  createPlaylist: (name: string) => void;
+  addToPlaylist: (playlistId: string, videoId: string) => void;
+  removeFromPlaylist: (playlistId: string, videoId: string) => void;
   loadData: () => Promise<void>;
   getFilteredVideos: () => VideoData[];
   getVideoById: (id: string) => VideoData | undefined;
   getCommentsByVideoId: (videoId: string) => CommentData[];
   getVideosByChannel: (channelId: string) => VideoData[];
   searchVideos: (query: string) => VideoData[];
+  getTrendingVideos: () => VideoData[];
+  getSubscriptionVideos: () => VideoData[];
+  getLiveVideos: () => VideoData[];
 }
 
 export const useVideoStore = create<VideoState>((set, get) => ({
   videos: sampleVideos,
   shorts: sampleShorts,
+  userVideos: [],
   savedVideos: [],
+  watchLaterVideos: [],
   watchHistory: [],
   likedVideos: [],
   dislikedVideos: [],
@@ -47,6 +62,10 @@ export const useVideoStore = create<VideoState>((set, get) => ({
   selectedCategory: 'All',
   searchQuery: '',
   recentSearches: [],
+  playlists: [
+    { id: 'favorites', name: 'Favorites', videoIds: [] },
+    { id: 'music', name: 'Music Playlist', videoIds: [] },
+  ],
 
   setCategory: (category: string) => set({ selectedCategory: category }),
   setSearchQuery: (query: string) => set({ searchQuery: query }),
@@ -79,11 +98,25 @@ export const useVideoStore = create<VideoState>((set, get) => ({
     AsyncStorage.setItem('savedVideos', JSON.stringify(updated));
   },
 
+  toggleWatchLater: (videoId: string) => {
+    const { watchLaterVideos } = get();
+    const updated = watchLaterVideos.includes(videoId)
+      ? watchLaterVideos.filter(id => id !== videoId)
+      : [...watchLaterVideos, videoId];
+    set({ watchLaterVideos: updated });
+    AsyncStorage.setItem('watchLaterVideos', JSON.stringify(updated));
+  },
+
   addToHistory: (videoId: string) => {
     const { watchHistory } = get();
     const updated = [videoId, ...watchHistory.filter(id => id !== videoId)].slice(0, 100);
     set({ watchHistory: updated });
     AsyncStorage.setItem('watchHistory', JSON.stringify(updated));
+  },
+
+  clearHistory: () => {
+    set({ watchHistory: [] });
+    AsyncStorage.removeItem('watchHistory');
   },
 
   toggleLike: (videoId: string) => {
@@ -162,19 +195,65 @@ export const useVideoStore = create<VideoState>((set, get) => ({
     set({ videos: updatedVideos });
   },
 
+  addVideo: (video: VideoData) => {
+    const { videos, userVideos, shorts } = get();
+    if (video.isShort) {
+      set({ shorts: [video, ...shorts], userVideos: [video, ...userVideos] });
+    } else {
+      set({ videos: [video, ...videos], userVideos: [video, ...userVideos] });
+    }
+  },
+
+  deleteUserVideo: (videoId: string) => {
+    const { videos, shorts, userVideos } = get();
+    set({
+      videos: videos.filter(v => v.id !== videoId),
+      shorts: shorts.filter(v => v.id !== videoId),
+      userVideos: userVideos.filter(v => v.id !== videoId),
+    });
+  },
+
+  createPlaylist: (name: string) => {
+    const { playlists } = get();
+    const newPlaylist = { id: Date.now().toString(), name, videoIds: [] };
+    set({ playlists: [...playlists, newPlaylist] });
+  },
+
+  addToPlaylist: (playlistId: string, videoId: string) => {
+    const { playlists } = get();
+    const updated = playlists.map(p =>
+      p.id === playlistId && !p.videoIds.includes(videoId)
+        ? { ...p, videoIds: [...p.videoIds, videoId] }
+        : p
+    );
+    set({ playlists: updated });
+  },
+
+  removeFromPlaylist: (playlistId: string, videoId: string) => {
+    const { playlists } = get();
+    const updated = playlists.map(p =>
+      p.id === playlistId
+        ? { ...p, videoIds: p.videoIds.filter(id => id !== videoId) }
+        : p
+    );
+    set({ playlists: updated });
+  },
+
   loadData: async () => {
     try {
-      const [saved, history, recent, subs] = await Promise.all([
+      const [saved, history, recent, subs, watchLater] = await Promise.all([
         AsyncStorage.getItem('savedVideos'),
         AsyncStorage.getItem('watchHistory'),
         AsyncStorage.getItem('recentSearches'),
         AsyncStorage.getItem('subscribedChannels'),
+        AsyncStorage.getItem('watchLaterVideos'),
       ]);
       set({
         savedVideos: saved ? JSON.parse(saved) : [],
         watchHistory: history ? JSON.parse(history) : [],
         recentSearches: recent ? JSON.parse(recent) : [],
         subscribedChannels: subs ? JSON.parse(subs) : [],
+        watchLaterVideos: watchLater ? JSON.parse(watchLater) : [],
       });
     } catch {
       // ignore
@@ -211,5 +290,20 @@ export const useVideoStore = create<VideoState>((set, get) => ({
       v.uploaderName.toLowerCase().includes(q) ||
       v.tags.some(t => t.toLowerCase().includes(q))
     );
+  },
+
+  getTrendingVideos: () => {
+    const { videos } = get();
+    return [...videos].sort((a, b) => b.views - a.views);
+  },
+
+  getSubscriptionVideos: () => {
+    const { videos, subscribedChannels } = get();
+    return videos.filter(v => subscribedChannels.includes(v.uploadedBy));
+  },
+
+  getLiveVideos: () => {
+    const { videos } = get();
+    return videos.filter(v => v.isLive);
   },
 }));

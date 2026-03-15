@@ -17,7 +17,6 @@ import { TricolorBar } from '@/components/layout/TricolorBar';
 import { Avatar } from '@/components/ui/Avatar';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useVideoStore } from '@/store/useVideoStore';
-import { formatSubscribers } from '@/utils/formatViews';
 
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
@@ -26,6 +25,7 @@ export default function ProfileScreen() {
   const watchHistory = useVideoStore((s) => s.watchHistory);
   const savedVideos = useVideoStore((s) => s.savedVideos);
   const subscribedChannels = useVideoStore((s) => s.subscribedChannels);
+  const userVideos = useVideoStore((s) => s.userVideos);
   const webTopPad = Platform.OS === 'web' ? 67 : 0;
 
   const handleLogout = async () => {
@@ -41,10 +41,19 @@ export default function ProfileScreen() {
   ];
 
   const menuItems = [
+    { label: 'Your Channel', icon: 'videocam-outline', action: () => router.push('/your-videos'), badge: userVideos.length > 0 ? `${userVideos.length}` : undefined },
+    { label: 'Watch History', icon: 'time-outline', action: () => router.push('/history') },
+    { label: 'Subscriptions', icon: 'people-outline', action: () => router.push('/subscriptions') },
+    { label: 'Watch Later', icon: 'bookmark-outline', action: () => router.push('/watch-later') },
+    { label: 'Trending', icon: 'flame-outline', action: () => router.push('/trending') },
+    { label: 'Live', icon: 'radio-outline', action: () => router.push('/live') },
+  ];
+
+  const settingsItems = [
     { label: 'Edit Profile', icon: 'person-outline', action: () => router.push('/edit-profile') },
     { label: 'Notifications', icon: 'notifications-outline', action: () => router.push('/notifications') },
-    { label: 'Language', icon: 'language-outline', subtitle: 'English' },
-    { label: 'Privacy', icon: 'shield-outline' },
+    { label: 'Settings', icon: 'settings-outline', action: () => router.push('/settings') },
+    { label: 'Report a Problem', icon: 'flag-outline', action: () => router.push('/report') },
     { label: 'Help & Feedback', icon: 'help-circle-outline' },
   ];
 
@@ -78,6 +87,7 @@ export default function ProfileScreen() {
         </View>
 
         <View style={styles.menuSection}>
+          <Text style={styles.menuSectionTitle}>Content</Text>
           {menuItems.map((item) => (
             <Pressable
               key={item.label}
@@ -86,9 +96,26 @@ export default function ProfileScreen() {
             >
               <Ionicons name={item.icon as any} size={20} color={colors.textSecondary} />
               <Text style={styles.menuLabel}>{item.label}</Text>
-              {item.subtitle && (
-                <Text style={styles.menuSubtitle}>{item.subtitle}</Text>
+              {item.badge && (
+                <View style={styles.menuBadge}>
+                  <Text style={styles.menuBadgeText}>{item.badge}</Text>
+                </View>
               )}
+              <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+            </Pressable>
+          ))}
+        </View>
+
+        <View style={styles.menuSection}>
+          <Text style={styles.menuSectionTitle}>Account</Text>
+          {settingsItems.map((item) => (
+            <Pressable
+              key={item.label}
+              style={styles.menuItem}
+              onPress={item.action}
+            >
+              <Ionicons name={item.icon as any} size={20} color={colors.textSecondary} />
+              <Text style={styles.menuLabel}>{item.label}</Text>
               <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
             </Pressable>
           ))}
@@ -183,7 +210,16 @@ const styles = StyleSheet.create({
   },
   menuSection: {
     paddingHorizontal: 16,
-    gap: 2,
+    marginBottom: 8,
+  },
+  menuSectionTitle: {
+    fontFamily: fonts.bold,
+    fontSize: 12,
+    color: colors.saffron,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+    marginBottom: 8,
+    marginTop: 8,
   },
   menuItem: {
     flexDirection: 'row',
@@ -199,11 +235,17 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.textPrimary,
   },
-  menuSubtitle: {
-    fontFamily: fonts.regular,
-    fontSize: 12,
-    color: colors.textMuted,
+  menuBadge: {
+    backgroundColor: colors.saffron,
+    borderRadius: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
     marginRight: 4,
+  },
+  menuBadgeText: {
+    fontFamily: fonts.bold,
+    fontSize: 10,
+    color: colors.white,
   },
   logoutBtn: {
     flexDirection: 'row',

@@ -9,7 +9,7 @@ import {
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
@@ -43,6 +43,14 @@ function RootLayoutNav() {
         <Stack.Screen name="notifications" />
         <Stack.Screen name="edit-profile" options={{ presentation: 'modal' }} />
         <Stack.Screen name="channel/[id]" />
+        <Stack.Screen name="trending" />
+        <Stack.Screen name="subscriptions" />
+        <Stack.Screen name="settings" />
+        <Stack.Screen name="watch-later" />
+        <Stack.Screen name="your-videos" />
+        <Stack.Screen name="live" />
+        <Stack.Screen name="report" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="history" />
       </Stack>
       <Toast />
     </>
@@ -57,6 +65,7 @@ export default function RootLayout() {
     Baloo2_700Bold,
     Baloo2_800ExtraBold,
   });
+  const [fontTimedOut, setFontTimedOut] = useState(false);
   const loadUser = useAuthStore((s) => s.loadUser);
   const loadData = useVideoStore((s) => s.loadData);
 
@@ -66,12 +75,21 @@ export default function RootLayout() {
   }, []);
 
   useEffect(() => {
-    if (fontsLoaded || fontError) {
-      SplashScreen.hideAsync();
-    }
+    const timer = setTimeout(() => {
+      if (!fontsLoaded && !fontError) {
+        setFontTimedOut(true);
+      }
+    }, 4000);
+    return () => clearTimeout(timer);
   }, [fontsLoaded, fontError]);
 
-  if (!fontsLoaded && !fontError) return null;
+  useEffect(() => {
+    if (fontsLoaded || fontError || fontTimedOut) {
+      SplashScreen.hideAsync();
+    }
+  }, [fontsLoaded, fontError, fontTimedOut]);
+
+  if (!fontsLoaded && !fontError && !fontTimedOut) return null;
 
   return (
     <SafeAreaProvider>

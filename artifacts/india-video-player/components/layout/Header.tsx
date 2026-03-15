@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors } from '@/constants/colors';
 import { fonts } from '@/constants/typography';
 import { Avatar } from '@/components/ui/Avatar';
@@ -21,6 +21,9 @@ export function Header() {
         </Text>
       </View>
       <View style={styles.right}>
+        <Pressable onPress={() => router.push('/live')} style={styles.iconBtn}>
+          <Ionicons name="radio-outline" size={20} color={colors.live} />
+        </Pressable>
         <Pressable onPress={() => router.push('/search')} style={styles.iconBtn}>
           <Ionicons name="search" size={20} color={colors.textSecondary} />
         </Pressable>

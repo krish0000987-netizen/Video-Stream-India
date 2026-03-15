@@ -100,16 +100,21 @@ Utility scripts package. Each script is a `.ts` file in `src/` with a correspond
 React Native + Expo mobile app — YouTube-style Indian video streaming platform.
 
 - **Theme**: Dark mode (`#07090F` background), Indian tricolor accents (saffron `#FF9933`, white, green `#138808`)
-- **Font**: Baloo 2 (Google Fonts)
+- **Font**: Baloo 2 (Google Fonts) with 4-second timeout fallback
 - **State**: Zustand stores with AsyncStorage persistence
 - **Data**: Mock/sample data (Firebase-ready architecture)
 
-**Screens (12+):**
+**Screens (20+):**
 - Auth: Login, Register
-- Main tabs: Home (featured+trending videos), Shorts (vertical scroll), Upload (3-step flow), Library (history/saved/downloads), Profile
+- Main tabs: Home (featured+trending+quick actions), Shorts (vertical scroll), Upload (3-step flow with store save), Library (history/saved/downloads), Profile
 - Stack: Video Player (with comments/likes/subscribe), Search, Notifications, Edit Profile, Channel page
+- New: Trending (ranked by views), Subscriptions (channel chips + feed), Settings (toggles for playback/notifications/privacy), Watch Later (with playlists + liked videos), Your Videos (studio dashboard with analytics), Live Streams (5 sample streams with live badges), Report/Feedback (8 report reasons), History (search + clear)
 
-**Key packages:** zustand, expo-av, dayjs, react-native-toast-message, @expo-google-fonts/baloo-2, expo-haptics, expo-image-picker
+**Upload Flow**: Videos saved via `addVideo()` in Zustand store, appear immediately on home feed with random picsum thumbnail. Supports Video/Short toggle, public/private visibility, demo skip option.
+
+**Store Features**: `addVideo`, `deleteUserVideo`, `toggleWatchLater`, `clearHistory`, `createPlaylist`, `addToPlaylist`, `removeFromPlaylist`, `getTrendingVideos`, `getSubscriptionVideos`, `getLiveVideos`, `userVideos`, `watchLaterVideos`, `playlists`
+
+**Key packages:** zustand, expo-av, dayjs, react-native-toast-message, @expo-google-fonts/baloo-2, expo-haptics, expo-image-picker, expo-image
 
 **Structure:**
 ```
@@ -119,11 +124,19 @@ app/
   player/[id]      Video player with comments
   channel/[id]     Channel page
   search, notifications, edit-profile
+  trending         Trending videos ranked by views
+  subscriptions    Videos from subscribed channels
+  settings         App settings (playback, notifications, privacy, appearance)
+  watch-later      Watch later + playlists + liked videos
+  your-videos      Creator studio/dashboard with analytics
+  live             Live streams browser
+  report           Report/feedback modal
+  history          Watch history with search and clear
 components/
   ui/              Avatar, Badge, CategoryPills, LoadingSpinner
-  layout/          Header, TricolorBar
+  layout/          Header (with live icon), TricolorBar
   video/           VideoCard (featured/list/mini variants)
 constants/         colors, typography, spacing, data (mock)
-store/             useAuthStore, useVideoStore (Zustand)
+store/             useAuthStore, useVideoStore (Zustand with expanded methods)
 utils/             formatTime, formatViews
 ```

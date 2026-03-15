@@ -1,9 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import {
   FlatList,
   Platform,
+  Pressable,
   RefreshControl,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -17,6 +20,14 @@ import { TricolorBar } from '@/components/layout/TricolorBar';
 import { CategoryPills } from '@/components/ui/CategoryPills';
 import { VideoCard } from '@/components/video/VideoCard';
 import { useVideoStore } from '@/store/useVideoStore';
+
+const quickActions = [
+  { label: 'Trending', icon: 'flame', color: colors.saffron, route: '/trending' },
+  { label: 'Live', icon: 'radio', color: colors.live, route: '/live' },
+  { label: 'Subscriptions', icon: 'people', color: colors.green, route: '/subscriptions' },
+  { label: 'Playlists', icon: 'list', color: colors.navy2, route: '/watch-later' },
+  { label: 'History', icon: 'time', color: colors.textMuted, route: '/history' },
+];
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
@@ -42,6 +53,26 @@ export default function HomeScreen() {
         <Header />
         <TricolorBar />
       </View>
+
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.quickRow}
+      >
+        {quickActions.map((action) => (
+          <Pressable
+            key={action.label}
+            style={styles.quickAction}
+            onPress={() => router.push(action.route as any)}
+          >
+            <View style={[styles.quickIcon, { backgroundColor: `${action.color}20` }]}>
+              <Ionicons name={action.icon as any} size={18} color={action.color} />
+            </View>
+            <Text style={styles.quickLabel}>{action.label}</Text>
+          </Pressable>
+        ))}
+      </ScrollView>
+
       <CategoryPills
         categories={categories}
         selected={selectedCategory}
@@ -53,7 +84,9 @@ export default function HomeScreen() {
           <Ionicons name="flame" size={16} color={colors.saffron} />
           <Text style={styles.sectionTitle}>Trending Now</Text>
         </View>
-        <Text style={styles.seeAll}>See All</Text>
+        <Pressable onPress={() => router.push('/trending')}>
+          <Text style={styles.seeAll}>See All</Text>
+        </Pressable>
       </View>
     </>
   );
@@ -75,7 +108,7 @@ export default function HomeScreen() {
         }
         contentContainerStyle={styles.list}
         showsVerticalScrollIndicator={false}
-        scrollEnabled={trending.length > 0}
+        scrollEnabled={trending.length > 0 || !!featured}
       />
     </View>
   );
@@ -88,6 +121,29 @@ const styles = StyleSheet.create({
   },
   list: {
     paddingBottom: 100,
+  },
+  quickRow: {
+    paddingHorizontal: 14,
+    paddingTop: 10,
+    paddingBottom: 4,
+    gap: 10,
+  },
+  quickAction: {
+    alignItems: 'center',
+    gap: 6,
+    width: 66,
+  },
+  quickIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  quickLabel: {
+    fontFamily: fonts.semiBold,
+    fontSize: 10,
+    color: colors.textSecondary,
   },
   sectionHeader: {
     flexDirection: 'row',
